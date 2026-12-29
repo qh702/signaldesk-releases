@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SignalDesk Lite · 多账号独立代理协议桌面工作台（macOS & Windows 官方下载）</title>
+  <meta name="description" content="SignalDesk Lite 单机协议版 — 基于 Rust presage (libsignal-protocol) 四线程物理隔离内核，支持一号一IP、零阻塞实时收发、多路并发注册与 SHA-256 指纹在线升级。" />
+  <style>
+    :root {
+      --bg: #0a0b0e;
+      --surface: #12141a;
+      --surface-2: #181b23;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f3f5f8;
+      --muted: #939aa9;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --emerald: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(900px 440px at 50% -80px, rgba(37, 99, 235, 0.22), transparent 70%), var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+    /* Top Nav */
+    header {
+      position: sticky; top: 0; z-index: 30;
+      backdrop-filter: blur(14px);
+      background: rgba(10, 11, 14, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      height: 64px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 600; font-size: 16px; letter-spacing: -0.01em; }
+    .ver-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 2px 10px; border-radius: 999px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; color: #93c5fd;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.32);
+    }
+    .nav-links { display: flex; align-items: center; gap: 20px; font-size: 13.5px; color: var(--muted); }
+    .nav-links a:hover { color: var(--text); }
+
+    /* Hero */
+    .hero {
+      padding: 76px 0 48px; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 20px;
+    }
+    .hero-logo { width: 76px; height: 76px; filter: drop-shadow(0 14px 32px rgba(37, 99, 235, 0.38)); }
+    .hero h1 {
+      font-size: clamp(30px, 4.6vw, 48px);
+      font-weight: 700; letter-spacing: -0.03em; line-height: 1.16;
+      max-width: 780px;
+    }
+    .hero p {
+      font-size: 16px; color: var(--muted); max-width: 650px;
+    }
+    .cta-row {
+      margin-top: 8px; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      height: 46px; padding: 0 24px; border-radius: 999px;
+      font-size: 14.5px; font-weight: 600; cursor: pointer;
+      transition: all 0.18s ease; border: 1px solid transparent;
+    }
+    .btn-primary {
+      background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+      color: #fff; box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
+    }
+    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+    .btn-outline {
+      background: var(--surface); color: var(--text); border-color: var(--border-strong);
+    }
+    .btn-outline:hover { background: var(--surface-2); }
+
+    /* Download Cards */
+    .dl-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 18px; margin: 24px 0 56px;
+    }
+    .dl-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px; padding: 24px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+      transition: border-color 0.2s ease;
+    }
+    .dl-card.recommended {
+      border-color: rgba(59, 130, 246, 0.55);
+      box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.18), 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+    .dl-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .dl-title { font-size: 18px; font-weight: 650; }
+    .dl-sub { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+    .rec-tag {
+      font-size: 11px; font-weight: 600; color: #34d399;
+      background: rgba(16, 185, 129, 0.13); border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+    }
+    .sha-box {
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px; color: var(--muted);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .sha-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .copy-btn {
+      background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border-strong); border-radius: 7px;
+      padding: 3px 8px; font-size: 11px; cursor: pointer; flex-shrink: 0;
+    }
+    .copy-btn:hover { background: #242936; }
+    .dl-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .dl-actions .btn { flex: 1; height: 40px; font-size: 13.5px; padding: 0 16px; }
+
+    /* Features */
+    .sec-title { font-size: 22px; font-weight: 650; margin-bottom: 18px; letter-spacing: -0.02em; }
+    .feat-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px; margin-bottom: 56px;
+    }
+    .feat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px;
+    }
+    .feat-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+    .feat-card p { font-size: 13px; color: var(--muted); }
+
+    /* Notes & Footer */
+    .notes-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 22px 24px; margin-bottom: 64px;
+    }
+    .notes-box ul { margin-top: 10px; padding-left: 18px; color: var(--muted); font-size: 13.5px; }
+    .notes-box li { margin-bottom: 6px; }
+    footer {
+      border-top: 1px solid var(--border); padding: 28px 0 44px;
+      text-align: center; font-size: 12.5px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav-inner">
+      <div class="brand">
+        <svg width="28" height="28" viewBox="0 0 64 64" fill="none">
+          <defs>
+            <linearGradient id="nav-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#46B2FF" />
+              <stop offset="46%" stop-color="#2563EB" />
+              <stop offset="100%" stop-color="#1733A5" />
+            </linearGradient>
+          </defs>
+          <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#nav-bg)" />
+          <path d="M17.5 30.5H23.6L28.1 21.2L34.6 39.8L39.4 30.5H46.5" stroke="#FFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>SignalDesk Lite</span>
+        <span id="navVersion" class="ver-pill">v1.2.0 · Protocol</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#downloads">双端下载</a>
+        <a href="#features">核心架构</a>
+        <a href="#changelog">版本说明</a>
+        <a href="https://github.com/qh702/signaldesk-releases/releases" target="_blank" rel="noopener">历史版本与指纹</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <svg class="hero-logo" viewBox="0 0 64 64" fill="none">
+        <defs>
+          <linearGradient id="hero-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#46B2FF" />
+            <stop offset="46%" stop-color="#2563EB" />
+            <stop offset="100%" stop-color="#1733A5" />
+          </linearGradient>
+        </defs>
+        <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#hero-bg)" />
+        <path d="M20.5 16.5H43.5C48.47 16.5 52.5 20.53 52.5 25.5V35.2C52.5 40.17 48.47 44.2 43.5 44.2H30.2L21.1 49.4C19.95 50.06 18.5 49.23 18.5 47.9V43.95C14.48 43.09 11.5 39.5 11.5 35.2V25.5C11.5 20.53 15.53 16.5 20.5 16.5Z" fill="#FFF" fill-opacity="0.16" />
+        <path d="M17.5 30.5H23.6L28.1 21.2L34.6 39.8L39.4 30.5H46.5" stroke="#FFF" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="47.2" cy="21.5" r="2.6" fill="#7DD3FC" />
+      </svg>
+
+      <h1>多账号独立代理 · 原生协议桌面工作台</h1>
+      <p>
+        单机单进程 Rust <code>presage (libsignal-protocol)</code> 引擎，去掉繁重 JVM 与多服务端依赖。
+        四线程物理隔离保障批量注册与批量群发同跑时聊天收发 0ms 瞬时响应。
+      </p>
+
+      <div class="cta-row">
+        <a id="primaryDownloadBtn" href="#downloads" class="btn btn-primary">
+          <span>立即下载推荐安装包</span>
+        </a>
+        <a href="https://github.com/qh702/signaldesk-releases/releases" target="_blank" rel="noopener" class="btn btn-outline">
+          <span>查看历史安装包与 SHA-256 清单</span>
+        </a>
+      </div>
+    </section>
+
+    <section id="downloads">
+      <h2 class="sec-title">选择您的操作系统安装包（含 SHA-256 包指纹核验）</h2>
+      <div class="dl-grid">
+        <!-- Windows Card -->
+        <div id="card-windows" class="dl-card">
+          <div>
+            <div class="dl-head">
+              <div>
+                <div class="dl-title">Windows 桌面安装版</div>
+                <div class="dl-sub">Windows 10 / 11 (64-bit) · 支持自定义选择安装目录与进度条</div>
+              </div>
+              <span id="rec-windows" class="rec-tag" style="display:none;">当前系统推荐</span>
+            </div>
+          </div>
+
+          <div class="sha-box">
+            <span id="sha-windows" class="sha-text">SHA-256: 发布构建后自动生成指纹</span>
+            <button type="button" class="copy-btn" onclick="copySha('windows')">复制指纹</button>
+          </div>
+
+          <div class="dl-actions">
+            <a id="dl-win-x64" href="https://github.com/qh702/signaldesk-releases/releases/latest" class="btn btn-primary">
+              下载 Windows 安装包 (.exe)
+            </a>
+          </div>
+        </div>
+
+        <!-- macOS Apple Silicon & Intel Card -->
+        <div id="card-macos" class="dl-card">
+          <div>
+            <div class="dl-head">
+              <div>
+                <div class="dl-title">macOS 原生桌面版</div>
+                <div class="dl-sub">macOS 11.0+ · 同时提供 Apple Silicon (M1~M4) 与 Intel 双架构包</div>
+              </div>
+              <span id="rec-macos" class="rec-tag" style="display:none;">当前系统推荐</span>
+            </div>
+          </div>
+
+          <div class="sha-box">
+            <span id="sha-macos" class="sha-text">SHA-256: 发布构建后自动生成指纹</span>
+            <button type="button" class="copy-btn" onclick="copySha('macos')">复制指纹</button>
+          </div>
+
+          <div class="dl-actions">
+            <a id="dl-mac-arm64" href="https://github.com/qh702/signaldesk-releases/releases/latest" class="btn btn-primary">
+              Apple Silicon (M系列 .dmg)
+            </a>
+            <a id="dl-mac-x64" href="https://github.com/qh702/signaldesk-releases/releases/latest" class="btn btn-outline">
+              Intel 芯片 (.dmg)
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <h2 class="sec-title">核心技术特性</h2>
+      <div class="feat-grid">
+        <div class="feat-card">
+          <h3>四线程物理隔离 · 0ms 瞬时收发</h3>
+          <p>收信长连接、聊天 P0 快车道、批量群发、批量注册分属 4 个独立 OS 线程，配合 SQLite WAL 原子队列，后台高并发绝不阻塞聊天回复。</p>
+        </div>
+        <div class="feat-card">
+          <h3>严格一号一IP · 深度协议定制</h3>
+          <p>深度定制 presage 与 libsignal-service，每个账号绑定独立 HTTP/SOCKS5 代理客户端，失败重试自动轮换动态住宅代理会话。</p>
+        </div>
+        <div class="feat-card">
+          <h3>多路并发注册 · 自动资料池同步</h3>
+          <p>支持接入任意打码与接码通道，多路并行注册，失败自动退号换 IP 重试；新号激活后自动轮询上传用户名与头像并开启常驻收信。</p>
+        </div>
+        <div class="feat-card">
+          <h3>本机硬件监控 · 动态并发调优</h3>
+          <p>内置跨平台 CPU、GPU 硬件加速、物理内存与 SQLite 响应延迟实时监控仪表盘，智能评估机器流畅度并一键推荐最佳并发参数。</p>
+        </div>
+        <div class="feat-card">
+          <h3>一机一码 MAC 硬件绑定授权</h3>
+          <p>采用物理网卡 MAC 地址绑定 + Ed25519 离线签名核验，支持自定义授权有效天数或永久授权，到期自动锁定会话。</p>
+        </div>
+        <div class="feat-card">
+          <h3>SHA-256 指纹校验与强制/可选热更</h3>
+          <p>客户端启动与后台自动检测新版本，支持普通推荐更新与不可关闭的强制更新锁定弹窗，内置实时下载进度条与包指纹防篡改核验。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="changelog" class="notes-box">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+        <h2 style="font-size:17px;font-weight:650;">最新版本更新说明</h2>
+        <span id="pubDate" style="font-size:12px;color:var(--muted);"></span>
+      </div>
+      <ul id="notesList">
+        <li>四线程物理隔离架构：聊天快车道与常驻 WebSocket 收信流零阻塞运行，发消息/发照片 0ms 瞬时上屏。</li>
+        <li>批量注册与批量发送支持按配置重试次数自动退号换 IP 重试、多路并行调度及列表单选/全选批量删除。</li>
+        <li>新增本机 CPU / GPU / 内存实时监控模块、SHA-256 指纹在线升级进度弹窗与 Windows 自选目录安装向导。</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      SignalDesk Lite · Single-Machine Protocol Edition · Built with Tauri 2 &amp; Rust libsignal-protocol
+    </div>
+  </footer>
+
+  <script>
+    const shaStore = { windows: "", macos: "" };
+
+    function detectVisitorOS() {
+      const ua = navigator.userAgent || "";
+      if (/Win/i.test(ua)) return "windows";
+      if (/Mac/i.test(ua)) return "macos";
+      return "macos";
+    }
+
+    function formatMB(bytes) {
+      if (!bytes) return "";
+      return ` (${(bytes / (1024 * 1024)).toFixed(1)} MB)`;
+    }
+
+    function copySha(kind) {
+      const val = shaStore[kind];
+      if (!val) {
+        alert("首次 Release 构建发布完成后将自动展示安装包 SHA-256 指纹");
+        return;
+      }
+      navigator.clipboard.writeText(val).then(() => {
+        alert("已复制 SHA-256 指纹:\n" + val);
+      });
+    }
+
+    async function hydrateReleaseData() {
+      const os = detectVisitorOS();
+      document.getElementById("card-" + os)?.classList.add("recommended");
+      const recEl = document.getElementById("rec-" + os);
+      if (recEl) recEl.style.display = "inline-block";
+
+      const primaryBtn = document.getElementById("primaryDownloadBtn");
+      if (os === "windows") {
+        primaryBtn.innerHTML = "<span>下载 Windows 安装版 (.exe · 支持自选目录)</span>";
+      } else {
+        primaryBtn.innerHTML = "<span>下载 macOS 安装版 (.dmg · Apple Silicon / Intel)</span>";
+      }
+
+      try {
+        const res = await fetch("./releases/latest.json", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.version) {
+          document.getElementById("navVersion").textContent = `v${data.version} · Protocol`;
+        }
+        if (data.pub_date) {
+          document.getElementById("pubDate").textContent =
+            "发布时间: " + new Date(data.pub_date).toLocaleString("zh-CN", { hour12: false });
+        }
+        if (Array.isArray(data.notes) && data.notes.length > 0) {
+          const ul = document.getElementById("notesList");
+          ul.innerHTML = "";
+          for (const line of data.notes) {
+            const li = document.createElement("li");
+            li.textContent = line;
+            ul.appendChild(li);
+          }
+        }
+
+        const p = data.platforms || {};
+        const win = p["windows-x86_64"];
+        const macArm = p["darwin-aarch64-dmg"] || p["darwin-aarch64"];
+        const macX64 = p["darwin-x86_64-dmg"] || p["darwin-x86_64"];
+
+        if (win && win.url) {
+          const el = document.getElementById("dl-win-x64");
+          el.href = win.url;
+          el.textContent = "下载 Windows 安装包 (.exe)" + formatMB(win.size);
+          shaStore.windows = win.sha256 || "";
+          if (win.sha256) {
+            document.getElementById("sha-windows").textContent = "SHA-256: " + win.sha256;
+          }
+          if (os === "windows") primaryBtn.href = win.url;
+        }
+        if (macArm && macArm.url) {
+          const el = document.getElementById("dl-mac-arm64");
+          el.href = macArm.url;
+          el.textContent = "Apple Silicon (.dmg)" + formatMB(macArm.size);
+          shaStore.macos = macArm.sha256 || "";
+          if (macArm.sha256) {
+            document.getElementById("sha-macos").textContent = "SHA-256: " + macArm.sha256;
+          }
+          if (os === "macos") primaryBtn.href = macArm.url;
+        }
+        if (macX64 && macX64.url) {
+          const el = document.getElementById("dl-mac-x64");
+          el.href = macX64.url;
+          el.textContent = "Intel 芯片 (.dmg)" + formatMB(macX64.size);
+        }
+      } catch (_) {
+        // Fallback gracefully to /releases/latest links before first CI release run
+      }
+    }
+
+    hydrateReleaseData();
+  </script>
+</body>
+</html>

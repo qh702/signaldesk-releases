@@ -1,0 +1,55 @@
+name: Deploy Official Download Landing Page
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  check-pages:
+    name: Check GitHub Pages Mode
+    runs-on: ubuntu-latest
+    outputs:
+      workflow_mode: ${{ steps.probe.outputs.workflow_mode }}
+    steps:
+      - id: probe
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BUILD_TYPE=$(gh api "repos/${{ github.repository }}/pages" --jq '.build_type' 2>/dev/null || echo "none")
+          echo "Detected Pages build_type=${BUILD_TYPE}"
+          if [ "$BUILD_TYPE" = "workflow" ]; then
+            echo "workflow_mode=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "workflow_mode=false" >> "$GITHUB_OUTPUT"
+            if [ "$BUILD_TYPE" = "none" ]; then
+              echo "### 🌐 开启落地页提示：请在仓库 Settings -> Pages -> Source 选择 \`Deploy from a branch (main / root)\` 或 \`GitHub Actions\`" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+
+  deploy:
+    name: Deploy Landing Page to GitHub Pages
+    needs: check-pages
+    if: needs.check-pages.outputs.workflow_mode == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4
