@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>SignalDesk · 授权签发管理中心</title>
+  <style>
+    :root {
+      --bg: #0c0d10;
+      --surface: #15171d;
+      --surface-2: #1c1f27;
+      --input: #101217;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #f4f6f9;
+      --muted: #939aa8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --emerald: #10b981;
+      --danger: #ef4444;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(760px 380px at 50% -70px, rgba(37, 99, 235, 0.2), transparent 72%), var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Login Gate */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 410px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 32px 26px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.48);
+    }
+    .login-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .login-brand svg {
+      width: 52px;
+      height: 52px;
+      filter: drop-shadow(0 10px 24px rgba(37, 99, 235, 0.36));
+    }
+    .login-brand h1 {
+      font-size: 19px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+    .login-brand p {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 15px; }
+    .field label { font-size: 12.5px; font-weight: 500; color: #d5d9e2; }
+    .input-row { position: relative; display: flex; gap: 8px; }
+    input[type="text"], input[type="password"], input[type="number"] {
+      width: 100%;
+      height: 42px;
+      background: var(--input);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 0 13px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    }
+    .mono-input { font-family: var(--font-mono); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 42px;
+      padding: 0 18px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.32);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .btn-ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
+    .btn-sm { height: 32px; padding: 0 11px; font-size: 12px; border-radius: 9px; }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.12);
+      color: #f87171;
+      border-color: rgba(239, 68, 68, 0.28);
+    }
+
+    .err-alert {
+      display: none;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.13);
+      border: 1px solid rgba(239, 68, 68, 0.32);
+      color: #fca5a5;
+      font-size: 12.5px;
+    }
+    .err-alert.show { display: block; }
+
+    /* Workspace */
+    .workspace {
+      display: none;
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 24px 16px 56px;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .workspace.active { display: flex; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 4px 2px;
+    }
+    .brand-left { display: flex; align-items: center; gap: 11px; }
+    .brand-left svg { width: 34px; height: 34px; flex-shrink: 0; }
+    .brand-title { font-size: 17px; font-weight: 650; }
+    .brand-sub { font-size: 12px; color: var(--muted); }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .admin-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 20px;
+    }
+    .card-title { font-size: 15.5px; font-weight: 650; margin-bottom: 16px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 6px;
+    }
+    .pill {
+      height: 29px;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .pill.active {
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+      border-color: rgba(59, 130, 246, 0.45);
+      font-weight: 600;
+    }
+
+    .result-box {
+      display: none;
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: 14px;
+      background: rgba(16, 185, 129, 0.07);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+    }
+    .result-box.show { display: block; }
+    .result-meta {
+      font-size: 12.5px;
+      color: #a7f3d0;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .token-box {
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      word-break: break-all;
+      color: #f8fafc;
+      margin-bottom: 12px;
+      user-select: all;
+    }
+    .result-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+
+    /* Ledger Table */
+    .ledger-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 11px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      vertical-align: middle;
+    }
+    .empty-row { text-align: center; color: var(--muted); padding: 28px 10px; }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #10b981;
+      color: #042f2e;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 99;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <!-- Password-Protected Login Gate -->
+  <div id="loginGate" class="login-wrap">
+    <form id="loginForm" class="login-card">
+      <div class="login-brand">
+        <svg viewBox="0 0 64 64" fill="none">
+          <defs>
+            <linearGradient id="lg1" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#46B2FF" />
+              <stop offset="46%" stop-color="#2563EB" />
+              <stop offset="100%" stop-color="#1733A5" />
+            </linearGradient>
+          </defs>
+          <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#lg1)" />
+          <path d="M20.5 16.5H43.5C48.47 16.5 52.5 20.53 52.5 25.5V35.2C52.5 40.17 48.47 44.2 43.5 44.2H30.2L21.1 49.4C19.95 50.06 18.5 49.23 18.5 47.9V43.95C14.48 43.09 11.5 39.5 11.5 35.2V25.5C11.5 20.53 15.53 16.5 20.5 16.5Z" fill="#FFF" fill-opacity="0.16" />
+          <path d="M17.5 30.5H23.6L28.1 21.2L34.6 39.8L39.4 30.5H46.5" stroke="#FFF" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="47.2" cy="21.5" r="2.6" fill="#7DD3FC" />
+        </svg>
+        <h1>SignalDesk 授权管理后台</h1>
+        <p>仅限管理员登录签发员工设备绑定授权密钥</p>
+      </div>
+
+      <div id="loginError" class="err-alert"></div>
+
+      <div class="field">
+        <label for="accInput">管理员账号</label>
+        <input id="accInput" type="text" autocomplete="username" placeholder="请输入管理员账号" required />
+      </div>
+
+      <div class="field">
+        <label for="pwdInput">管理员密码</label>
+        <input id="pwdInput" type="password" autocomplete="current-password" placeholder="请输入管理员密码" required />
+      </div>
+
+      <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin-bottom:18px;cursor:pointer;">
+        <input id="rememberCheck" type="checkbox" style="width:15px;height:15px;" />
+        <span>在本机浏览器保持解锁（公共设备请勿勾选）</span>
+      </label>
+
+      <button id="loginBtn" type="submit" class="btn btn-primary" style="width:100%;">
+        解锁并进入发码中心
+      </button>
+    </form>
+  </div>
+
+  <!-- Authenticated Admin Keygen Workspace -->
+  <div id="workspace" class="workspace">
+    <div class="topbar">
+      <div class="brand-left">
+        <svg viewBox="0 0 64 64" fill="none">
+          <rect x="3" y="3" width="58" height="58" rx="16" fill="#2563EB" />
+          <path d="M17.5 30.5H23.6L28.1 21.2L34.6 39.8L39.4 30.5H46.5" stroke="#FFF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <div>
+          <div class="brand-title">SignalDesk Lite · 授权发码中心</div>
+          <div class="brand-sub">手机 / 电脑随时签发一机一码硬件 MAC 绑定密钥</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span id="adminBadge" class="admin-pill">@admin</span>
+        <button id="logoutBtn" type="button" class="btn btn-ghost btn-sm">退出锁定</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">签发员工设备授权密钥</div>
+      <div id="issueError" class="err-alert"></div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="macInput">员工本机 MAC 地址 *</label>
+          <div class="input-row">
+            <input id="macInput" type="text" class="mono-input" placeholder="例如 9C:3E:53:7B:DE:CD" />
+            <button id="pasteMacBtn" type="button" class="btn btn-ghost" style="padding:0 13px;">粘贴</button>
+          </div>
+          <span style="font-size:11.5px;color:var(--muted);">兼容 AA:BB:CC:DD:EE:FF 或 aa-bb-cc-dd-ee-ff，非该 MAC 电脑无法登录</span>
+        </div>
+
+        <div class="field">
+          <label for="nameInput">员工姓名 / 备注（选填）</label>
+          <input id="nameInput" type="text" placeholder="例如：小李 / 客服1号机" />
+          <span style="font-size:11.5px;color:var(--muted);">不填默认显示为「授权用户」</span>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:4px;">
+        <label for="daysInput">授权有效天数（留空默认为永久有效）</label>
+        <input id="daysInput" type="number" min="1" max="36500" placeholder="留空默认永久有效；输入天数（如 30）则按天自动到期锁死" />
+        <div id="dayPills" class="pills">
+          <button type="button" class="pill active" data-days="">永久有效 (默认)</button>
+          <button type="button" class="pill" data-days="7">7 天</button>
+          <button type="button" class="pill" data-days="30">30 天</button>
+          <button type="button" class="pill" data-days="90">90 天</button>
+          <button type="button" class="pill" data-days="180">180 天</button>
+          <button type="button" class="pill" data-days="365">365 天</button>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;margin-top:16px;">
+        <button id="generateBtn" type="button" class="btn btn-primary" style="width:100%;max-width:240px;">
+          生成并复制授权密钥
+        </button>
+      </div>
+
+      <div id="resultBox" class="result-box">
+        <div id="resultMeta" class="result-meta"></div>
+        <div id="tokenOutput" class="token-box"></div>
+        <div class="result-actions">
+          <button id="copyTokenBtn" type="button" class="btn btn-primary btn-sm">仅复制密钥</button>
+          <button id="copyWechatBtn" type="button" class="btn btn-ghost btn-sm">复制完整通知（直接发微信给员工）</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ledger-head">
+        <div>
+          <div class="card-title" style="margin-bottom:2px;">本设备发码台账记录</div>
+          <div style="font-size:12px;color:var(--muted);">记录保存在您当前设备浏览器中，可随时导出 CSV 表格存档</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="searchLedger" type="text" placeholder="搜索员工或 MAC..." style="height:32px;width:165px;font-size:12.5px;" />
+          <button id="exportCsvBtn" type="button" class="btn btn-ghost btn-sm">导出 CSV</button>
+          <button id="clearHistoryBtn" type="button" class="btn btn-danger btn-sm">清空记录</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>签发时间</th>
+              <th>员工/备注</th>
+              <th>绑定 MAC</th>
+              <th>有效期限</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">已复制到剪贴板</div>
+
+  <script>
+    /**
+     * Encrypted Signing Vault (AES-256-GCM + PBKDF2-HMAC-SHA256, 600,000 iterations).
+     * Zero plaintext signing key is stored in this page.
+     */
+    const ENCRYPTED_VAULT = {
+      iterations: 600000,
+      salt: "BDwBiG0QXsuBnVR6Dp32nA==",
+      iv: "4nfKRR05VGOhIkPS",
+      ct: "9q72thOJZzxTqPumn5aKVtuvDCnQGfuaCSJAgjPzjg7QqCtqt1owzzEgR8pw8/et"
+    };
+    const EXPECTED_PUB_HEX = "b07cbf7f367a0f780bebd6e522dd9f17914423f5558d0bbe1e66e29cdfef38f6";
+
+    function b64ToBytes(b64) {
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    function bytesToHex(bytes) {
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function hexToBytes(hex) {
+      const clean = hex.trim();
+      const out = new Uint8Array(clean.length / 2);
+      for (let i = 0; i < out.length; i++) {
+        out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+      }
+      return out;
+    }
+
+    function concatBytes(...arrays) {
+      const total = arrays.reduce((acc, a) => acc + a.length, 0);
+      const out = new Uint8Array(total);
+      let off = 0;
+      for (const a of arrays) {
+        out.set(a, off);
+        off += a.length;
+      }
+      return out;
+    }
+
+    function base64UrlNoPad(bytes) {
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+    }
+
+    function normalizeMac(raw) {
+      const hex = String(raw || "").trim().replace(/[:\-.\s]/g, "");
+      if (!/^[0-9a-fA-F]{12}$/.test(hex)) return null;
+      const upper = hex.toUpperCase();
+      if (upper === "000000000000" || upper === "FFFFFFFFFFFF") return null;
+      return upper.match(/.{2}/g).join(":");
+    }
+
+    // --- Pure JS SHA-256 ---
+    const SHA256_K = new Uint32Array([
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+    ]);
+    const rotr32 = (x, n) => (x >>> n) | (x << (32 - n));
+
+    function sha256(msg) {
+      const bitLen = msg.length * 8;
+      const padLen = ((msg.length + 9 + 63) & ~63);
+      const buf = new Uint8Array(padLen);
+      buf.set(msg);
+      buf[msg.length] = 0x80;
+      const dv = new DataView(buf.buffer);
+      dv.setUint32(padLen - 8, Math.floor(bitLen / 0x100000000), false);
+      dv.setUint32(padLen - 4, bitLen >>> 0, false);
+
+      let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+      let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+      const w = new Uint32Array(64);
+      for (let off = 0; off < padLen; off += 64) {
+        for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4, false);
+        for (let i = 16; i < 64; i++) {
+          const s0 = rotr32(w[i - 15], 7) ^ rotr32(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+          const s1 = rotr32(w[i - 2], 17) ^ rotr32(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+          w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+        }
+        let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+        for (let i = 0; i < 64; i++) {
+          const S1 = rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25);
+          const ch = (e & f) ^ (~e & g);
+          const t1 = (h + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+          const S0 = rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const t2 = (S0 + maj) >>> 0;
+          h = g; g = f; f = e; e = (d + t1) >>> 0;
+          d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+        }
+        h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+        h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+      }
+      const out = new Uint8Array(32);
+      const outDv = new DataView(out.buffer);
+      [h0, h1, h2, h3, h4, h5, h6, h7].forEach((v, idx) => outDv.setUint32(idx * 4, v, false));
+      return out;
+    }
+
+    // --- Pure JS SHA-512 & RFC 8032 Ed25519 ---
+    const SHA512_K = [
+      0x428a2f98d728ae22n, 0x7137449123ef65cdn, 0xb5c0fbcfec4d3b2fn, 0xe9b5dba58189dbbcn,
+      0x3956c25bf348b538n, 0x59f111f1b605d019n, 0x923f82a4af194f9bn, 0xab1c5ed5da6d8118n,
+      0xd807aa98a3030242n, 0x12835b0145706fben, 0x243185be4ee4b28cn, 0x550c7dc3d5ffb4e2n,
+      0x72be5d74f27b896fn, 0x80deb1fe3b1696b1n, 0x9bdc06a725c71235n, 0xc19bf174cf692694n,
+      0xe49b69c19ef14ad2n, 0xefbe4786384f25e3n, 0x0fc19dc68b8cd5b5n, 0x240ca1cc77ac9c65n,
+      0x2de92c6f592b0275n, 0x4a7484aa6ea6e483n, 0x5cb0a9dcbd41fbd4n, 0x76f988da831153b5n,
+      0x983e5152ee66dfabn, 0xa831c66d2db43210n, 0xb00327c898fb213fn, 0xbf597fc7beef0ee4n,
+      0xc6e00bf33da88fc2n, 0xd5a79147930aa725n, 0x06ca6351e003826fn, 0x142929670a0e6e70n,
+      0x27b70a8546d22ffcn, 0x2e1b21385c26c926n, 0x4d2c6dfc5ac42aedn, 0x53380d139d95b3dfn,
+      0x650a73548baf63den, 0x766a0abb3c77b2a8n, 0x81c2c92e47edaee6n, 0x92722c851482353bn,
+      0xa2bfe8a14cf10364n, 0xa81a664bbc423001n, 0xc24b8b70d0f89791n, 0xc76c51a30654be30n,
+      0xd192e819d6ef5218n, 0xd69906245565a910n, 0xf40e35855771202an, 0x106aa07032bbd1b8n,
+      0x19a4c116b8d2d0c8n, 0x1e376c085141ab53n, 0x2748774cdf8eeb99n, 0x34b0bcb5e19b48a8n,
+      0x391c0cb3c5c95a63n, 0x4ed8aa4ae3418acbn, 0x5b9cca4f7763e373n, 0x682e6ff3d6b2b8a3n,
+      0x748f82ee5defb2fcn, 0x78a5636f43172f60n, 0x84c87814a1f0ab72n, 0x8cc702081a6439ecn,
+      0x90befffa23631e28n, 0xa4506cebde82bde9n, 0xbef9a3f7b2c67915n, 0xc67178f2e372532bn,
+      0xca273eceea26619cn, 0xd186b8c721c0c207n, 0xeada7dd6cde0eb1en, 0xf57d4f7fee6ed178n,
+      0x06f067aa72176fban, 0x0a637dc5a2c898a6n, 0x113f9804bef90daen, 0x1b710b35131c471bn,
+      0x28db77f523047d84n, 0x32caab7b40c72493n, 0x3c9ebe0a15c9bebcn, 0x431d67c49c100d4cn,
+      0x4cc5d4becb3e42b6n, 0x597f299cfc657e2an, 0x5fcb6fab3ad6faecn, 0x6c44198c4a475817n
+    ];
+    const MASK64 = 0xffffffffffffffffn;
+    const rotr64 = (x, n) => ((x >> n) | ((x << (64n - n)) & MASK64)) & MASK64;
+
+    function sha512(msg) {
+      const bitLen = BigInt(msg.length) * 8n;
+      const padLen = ((msg.length + 17 + 127) & ~127);
+      const buf = new Uint8Array(padLen);
+      buf.set(msg);
+      buf[msg.length] = 0x80;
+      const dv = new DataView(buf.buffer);
+      dv.setBigUint64(padLen - 8, bitLen, false);
+      let h0 = 0x6a09e667f3bcc908n, h1 = 0xbb67ae8584caa73bn, h2 = 0x3c6ef372fe94f82bn, h3 = 0xa54ff53a5f1d36f1n;
+      let h4 = 0x510e527fade682d1n, h5 = 0x9b05688c2b3e6c1fn, h6 = 0x1f83d9abfb41bd6bn, h7 = 0x5be0cd19137e2179n;
+      const w = new Array(80).fill(0n);
+      for (let off = 0; off < padLen; off += 128) {
+        for (let i = 0; i < 16; i++) w[i] = dv.getBigUint64(off + i * 8, false);
+        for (let i = 16; i < 80; i++) {
+          const s0 = rotr64(w[i - 15], 1n) ^ rotr64(w[i - 15], 8n) ^ (w[i - 15] >> 7n);
+          const s1 = rotr64(w[i - 2], 19n) ^ rotr64(w[i - 2], 61n) ^ (w[i - 2] >> 6n);
+          w[i] = (w[i - 16] + s0 + w[i - 7] + s1) & MASK64;
+        }
+        let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+        for (let i = 0; i < 80; i++) {
+          const S1 = rotr64(e, 14n) ^ rotr64(e, 18n) ^ rotr64(e, 41n);
+          const ch = (e & f) ^ ((~e & MASK64) & g);
+          const t1 = (h + S1 + ch + SHA512_K[i] + w[i]) & MASK64;
+          const S0 = rotr64(a, 28n) ^ rotr64(a, 34n) ^ rotr64(a, 39n);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const t2 = (S0 + maj) & MASK64;
+          h = g; g = f; f = e; e = (d + t1) & MASK64;
+          d = c; c = b; b = a; a = (t1 + t2) & MASK64;
+        }
+        h0 = (h0 + a) & MASK64; h1 = (h1 + b) & MASK64; h2 = (h2 + c) & MASK64; h3 = (h3 + d) & MASK64;
+        h4 = (h4 + e) & MASK64; h5 = (h5 + f) & MASK64; h6 = (h6 + g) & MASK64; h7 = (h7 + h) & MASK64;
+      }
+      const out = new Uint8Array(64);
+      const outDv = new DataView(out.buffer);
+      [h0, h1, h2, h3, h4, h5, h6, h7].forEach((v, idx) => outDv.setBigUint64(idx * 8, v, false));
+      return out;
+    }
+
+    const ED_P = (1n << 255n) - 19n;
+    const ED_L = (1n << 252n) + 27742317777372353535851937790883648493n;
+    const mod = (a, m = ED_P) => { const r = a % m; return r >= 0n ? r : r + m; };
+    function modPow(base, exp, m = ED_P) {
+      let res = 1n, b = mod(base, m), e = exp;
+      while (e > 0n) { if (e & 1n) res = (res * b) % m; b = (b * b) % m; e >>= 1n; }
+      return res;
+    }
+    const modInv = (a, m = ED_P) => modPow(a, m - 2n, m);
+    const ED_D = mod(-121665n * modInv(121666n));
+    const ED_BY = mod(4n * modInv(5n));
+    const ED_BX = (() => {
+      const y2 = mod(ED_BY * ED_BY);
+      const u = mod(y2 - 1n);
+      const v = mod(ED_D * y2 + 1n);
+      let x = mod(u * modPow(v, 3n) * modPow(mod(u * modPow(v, 7n)), (ED_P - 5n) / 8n));
+      if (mod(v * x * x) !== u) x = mod(x * modPow(2n, (ED_P - 1n) / 4n));
+      if (x & 1n) x = ED_P - x;
+      return x;
+    })();
+    const ED_BASE = [ED_BX, ED_BY, 1n, mod(ED_BX * ED_BY)];
+
+    function edAdd(P, Q) {
+      const [X1, Y1, Z1, T1] = P, [X2, Y2, Z2, T2] = Q;
+      const A = mod((Y1 - X1) * (Y2 - X2)), B = mod((Y1 + X1) * (Y2 + X2));
+      const C = mod(2n * ED_D * T1 * T2), D = mod(2n * Z1 * Z2);
+      const E = mod(B - A), F = mod(D - C), G = mod(D + C), H = mod(B + A);
+      return [mod(E * F), mod(G * H), mod(F * G), mod(E * H)];
+    }
+    function edMul(scalar, P = ED_BASE) {
+      let R = [0n, 1n, 1n, 0n], Q = P, k = scalar;
+      while (k > 0n) { if (k & 1n) R = edAdd(R, Q); Q = edAdd(Q, Q); k >>= 1n; }
+      return R;
+    }
+    function edEncodePoint(P) {
+      const zInv = modInv(P[2]);
+      const x = mod(P[0] * zInv);
+      let tmp = mod(P[1] * zInv);
+      const out = new Uint8Array(32);
+      for (let i = 0; i < 32; i++) { out[i] = Number(tmp & 0xffn); tmp >>= 8n; }
+      out[31] |= Number(x & 1n) << 7;
+      return out;
+    }
+    function bytesToBigIntLE(bytes) {
+      let res = 0n;
+      for (let i = bytes.length - 1; i >= 0; i--) res = (res << 8n) + BigInt(bytes[i]);
+      return res;
+    }
+    function bigIntToBytes32LE(n) {
+      const out = new Uint8Array(32);
+      let tmp = n;
+      for (let i = 0; i < 32; i++) { out[i] = Number(tmp & 0xffn); tmp >>= 8n; }
+      return out;
+    }
+    function ed25519GetPublicKey(seed32) {
+      const h = sha512(seed32);
+      const sBytes = h.slice(0, 32);
+      sBytes[0] &= 248; sBytes[31] &= 127; sBytes[31] |= 64;
+      const a = bytesToBigIntLE(sBytes);
+      return { a, prefix: h.slice(32, 64), pubBytes: edEncodePoint(edMul(a)) };
+    }
+    function ed25519Sign(seed32, messageBytes) {
+      const { a, prefix, pubBytes } = ed25519GetPublicKey(seed32);
+      const r = mod(bytesToBigIntLE(sha512(concatBytes(prefix, messageBytes))), ED_L);
+      const R = edEncodePoint(edMul(r));
+      const k = mod(bytesToBigIntLE(sha512(concatBytes(R, pubBytes, messageBytes))), ED_L);
+      const S = mod(r + k * a, ED_L);
+      return concatBytes(R, bigIntToBytes32LE(S));
+    }
+
+    function xorMaskPayload(pubKey32, nonce8, payloadBytes) {
+      const enc = new TextEncoder();
+      const prefix = enc.encode("SD1-MASK");
+      const out = new Uint8Array(payloadBytes.length);
+      for (let offset = 0, blockIdx = 0; offset < payloadBytes.length; offset += 32, blockIdx++) {
+        const idxBytes = new Uint8Array(4);
+        new DataView(idxBytes.buffer).setUint32(0, blockIdx, true);
+        const keystream = sha256(concatBytes(prefix, pubKey32, nonce8, idxBytes));
+        const end = Math.min(payloadBytes.length, offset + 32);
+        for (let i = offset; i < end; i++) out[i] = payloadBytes[i] ^ keystream[i - offset];
+      }
+      return out;
+    }
+
+    function randomBytes(n) {
+      const out = new Uint8Array(n);
+      crypto.getRandomValues(out);
+      return out;
+    }
+
+    function randomUuidV4() {
+      if (crypto.randomUUID) return crypto.randomUUID();
+      const b = randomBytes(16);
+      b[6] = (b[6] & 0x0f) | 0x40;
+      b[8] = (b[8] & 0x3f) | 0x80;
+      const h = bytesToHex(b);
+      return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+    }
+
+    async function unlockSigningSeed(account, password) {
+      const passphrase = `${String(account || "").trim()}\n${String(password || "")}`;
+      const baseKey = await crypto.subtle.importKey(
+        "raw",
+        new TextEncoder().encode(passphrase),
+        "PBKDF2",
+        false,
+        ["deriveKey"]
+      );
+      const aesKey = await crypto.subtle.deriveKey(
+        {
+          name: "PBKDF2",
+          salt: b64ToBytes(ENCRYPTED_VAULT.salt),
+          iterations: ENCRYPTED_VAULT.iterations,
+          hash: "SHA-256"
+        },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["decrypt"]
+      );
+      const plainBuf = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: b64ToBytes(ENCRYPTED_VAULT.iv) },
+        aesKey,
+        b64ToBytes(ENCRYPTED_VAULT.ct)
+      );
+      const seed32 = new Uint8Array(plainBuf);
+      const { pubBytes } = ed25519GetPublicKey(seed32);
+      if (bytesToHex(pubBytes) !== EXPECTED_PUB_HEX) {
+        throw new Error("密钥验签公钥不匹配");
+      }
+      return seed32;
+    }
+
+    function issueSd1LicenseWithSeed(seed32, rawMac, rawName, rawDays) {
+      const mac = normalizeMac(rawMac);
+      if (!mac) {
+        throw new Error("请输入有效的员工设备 MAC 地址（例如 9C:3E:53:7B:DE:CD）");
+      }
+      const name = String(rawName || "").trim() || "授权用户";
+      const daysStr = String(rawDays ?? "").trim();
+      let days = 0;
+      if (daysStr !== "") {
+        const parsed = Number(daysStr);
+        if (!Number.isInteger(parsed) || parsed < 1 || parsed > 36500) {
+          throw new Error("有效天数请留空（永久有效）或输入 1 ~ 36500 的正整数");
+        }
+        days = parsed;
+      }
+
+      const { pubBytes } = ed25519GetPublicKey(seed32);
+      const iat = Math.floor(Date.now() / 1000);
+      const exp = days > 0 ? iat + days * 86400 : 0;
+      const claims = { v: 1, id: randomUuidV4(), mac, name, iat, exp };
+
+      const enc = new TextEncoder();
+      const nonce8 = randomBytes(8);
+      const payloadBytes = enc.encode(JSON.stringify(claims));
+      const masked = xorMaskPayload(pubBytes, nonce8, payloadBytes);
+      const msgToSign = concatBytes(enc.encode("SD1"), nonce8, masked);
+      const sig64 = ed25519Sign(seed32, msgToSign);
+      const wire = concatBytes(nonce8, sig64, masked);
+      return { token: "SD1-" + base64UrlNoPad(wire), claims, days };
+    }
+
+    // --- UI Controller ---
+    (function initPortal() {
+      if (typeof document === "undefined") return;
+
+      const LEDGER_KEY = "signaldesk_admin_issued_ledger_v1";
+      const SESSION_SEED_KEY = "signaldesk_admin_session_seed_v1";
+      const PERSIST_SEED_KEY = "signaldesk_admin_persist_seed_v1";
+
+      let unlockedSeed32 = null;
+      let latestIssued = null;
+
+      const loginGate = document.getElementById("loginGate");
+      const workspace = document.getElementById("workspace");
+      const loginForm = document.getElementById("loginForm");
+      const accInput = document.getElementById("accInput");
+      const pwdInput = document.getElementById("pwdInput");
+      const rememberCheck = document.getElementById("rememberCheck");
+      const loginBtn = document.getElementById("loginBtn");
+      const loginError = document.getElementById("loginError");
+      const logoutBtn = document.getElementById("logoutBtn");
+
+      const macInput = document.getElementById("macInput");
+      const pasteMacBtn = document.getElementById("pasteMacBtn");
+      const nameInput = document.getElementById("nameInput");
+      const daysInput = document.getElementById("daysInput");
+      const dayPills = document.getElementById("dayPills");
+      const generateBtn = document.getElementById("generateBtn");
+      const issueError = document.getElementById("issueError");
+      const resultBox = document.getElementById("resultBox");
+      const resultMeta = document.getElementById("resultMeta");
+      const tokenOutput = document.getElementById("tokenOutput");
+      const copyTokenBtn = document.getElementById("copyTokenBtn");
+      const copyWechatBtn = document.getElementById("copyWechatBtn");
+      const searchLedger = document.getElementById("searchLedger");
+      const historyBody = document.getElementById("historyBody");
+      const exportCsvBtn = document.getElementById("exportCsvBtn");
+      const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+      const toastEl = document.getElementById("toast");
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2200);
+      }
+
+      async function copyText(str, okMsg = "已复制到剪贴板") {
+        try {
+          await navigator.clipboard.writeText(str);
+        } catch {
+          const ta = document.createElement("textarea");
+          ta.value = str;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+        }
+        showToast(okMsg);
+      }
+
+      function enterWorkspace(seed32) {
+        unlockedSeed32 = seed32;
+        loginGate.style.display = "none";
+        workspace.classList.add("active");
+        renderLedger();
+      }
+
+      // Restore session if available
+      try {
+        const savedHex = sessionStorage.getItem(SESSION_SEED_KEY) || localStorage.getItem(PERSIST_SEED_KEY);
+        if (savedHex && /^[0-9a-f]{64}$/.test(savedHex)) {
+          const candidate = hexToBytes(savedHex);
+          if (bytesToHex(ed25519GetPublicKey(candidate).pubBytes) === EXPECTED_PUB_HEX) {
+            enterWorkspace(candidate);
+          }
+        }
+      } catch (_) {}
+
+      loginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        loginError.classList.remove("show");
+        loginBtn.disabled = true;
+        loginBtn.textContent = "正在解密验证…";
+        try {
+          const seed32 = await unlockSigningSeed(accInput.value, pwdInput.value);
+          const hex = bytesToHex(seed32);
+          sessionStorage.setItem(SESSION_SEED_KEY, hex);
+          if (rememberCheck.checked) {
+            localStorage.setItem(PERSIST_SEED_KEY, hex);
+          } else {
+            localStorage.removeItem(PERSIST_SEED_KEY);
+          }
+          pwdInput.value = "";
+          enterWorkspace(seed32);
+        } catch (_) {
+          loginError.textContent = "管理员账号或密码错误，拒绝访问";
+          loginError.classList.add("show");
+        } finally {
+          loginBtn.disabled = false;
+          loginBtn.textContent = "解锁并进入发码中心";
+        }
+      });
+
+      logoutBtn.addEventListener("click", () => {
+        unlockedSeed32 = null;
+        sessionStorage.removeItem(SESSION_SEED_KEY);
+        localStorage.removeItem(PERSIST_SEED_KEY);
+        workspace.classList.remove("active");
+        loginGate.style.display = "flex";
+      });
+
+      pasteMacBtn.addEventListener("click", async () => {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (text) macInput.value = text.trim();
+        } catch {
+          macInput.focus();
+        }
+      });
+
+      dayPills.addEventListener("click", (e) => {
+        const btn = e.target.closest(".pill");
+        if (!btn) return;
+        daysInput.value = btn.dataset.days || "";
+        dayPills.querySelectorAll(".pill").forEach((p) => p.classList.toggle("active", p === btn));
+      });
+
+      daysInput.addEventListener("input", () => {
+        const val = daysInput.value.trim();
+        dayPills.querySelectorAll(".pill").forEach((p) => p.classList.toggle("active", (p.dataset.days || "") === val));
+      });
+
+      function loadLedger() {
+        try { return JSON.parse(localStorage.getItem(LEDGER_KEY) || "[]"); }
+        catch { return []; }
+      }
+      function saveLedger(list) {
+        localStorage.setItem(LEDGER_KEY, JSON.stringify(list));
+      }
+
+      function formatTs(sec) {
+        return new Date(sec * 1000).toLocaleString("zh-CN", { hour12: false });
+      }
+
+      function formatWechatNotice(item) {
+        const expText = item.exp > 0 ? `${item.days} 天（到期时间：${formatTs(item.exp)}）` : "永久有效";
+        return [
+          "【SignalDesk Lite 专属设备授权】",
+          `授权对象：${item.name}`,
+          `绑定 MAC：${item.mac}`,
+          `有效期限：${expText}`,
+          "官方下载：https://desk.caifushai.com",
+          "授权密钥：",
+          item.token
+        ].join("\n");
+      }
+
+      function renderLedger() {
+        const q = searchLedger.value.trim().toLowerCase();
+        const all = loadLedger();
+        const list = q
+          ? all.filter((x) => (x.name || "").toLowerCase().includes(q) || (x.mac || "").toLowerCase().includes(q))
+          : all;
+
+        if (!list.length) {
+          historyBody.innerHTML = '<tr><td colspan="5" class="empty-row">暂无发码记录</td></tr>';
+          return;
+        }
+        const nowSec = Math.floor(Date.now() / 1000);
+        historyBody.innerHTML = list.map((item) => {
+          let expHtml = '<span style="color:#34d399;">永久有效</span>';
+          if (item.exp > 0) {
+            const expired = nowSec >= item.exp;
+            expHtml = expired
+              ? `<span style="color:#f87171;">已过期 (${formatTs(item.exp)})</span>`
+              : `<span>${item.days}天 · 至 ${formatTs(item.exp)}</span>`;
+          }
+          return `<tr>
+            <td style="white-space:nowrap;color:var(--muted);">${formatTs(item.iat)}</td>
+            <td>${item.name.replace(/[<>&"]/g, "")}</td>
+            <td style="font-family:var(--font-mono);">${item.mac}</td>
+            <td style="white-space:nowrap;">${expHtml}</td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="btn btn-ghost btn-sm" data-copy="${item.id}">复制密钥</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-wx="${item.id}">微信文案</button>
+            </td>
+          </tr>`;
+        }).join("");
+      }
+
+      historyBody.addEventListener("click", (e) => {
+        const copyId = e.target.closest("[data-copy]")?.dataset.copy;
+        const wxId = e.target.closest("[data-wx]")?.dataset.wx;
+        if (!copyId && !wxId) return;
+        const found = loadLedger().find((x) => x.id === (copyId || wxId));
+        if (!found) return;
+        if (copyId) copyText(found.token, "已复制授权密钥");
+        if (wxId) copyText(formatWechatNotice(found), "已复制完整微信发码通知");
+      });
+
+      searchLedger.addEventListener("input", renderLedger);
+
+      generateBtn.addEventListener("click", () => {
+        issueError.classList.remove("show");
+        if (!unlockedSeed32) return;
+        try {
+          const issued = issueSd1LicenseWithSeed(unlockedSeed32, macInput.value, nameInput.value, daysInput.value);
+          const record = {
+            id: issued.claims.id,
+            mac: issued.claims.mac,
+            name: issued.claims.name,
+            iat: issued.claims.iat,
+            exp: issued.claims.exp,
+            days: issued.days,
+            token: issued.token
+          };
+          latestIssued = record;
+
+          const list = loadLedger();
+          list.unshift(record);
+          saveLedger(list.slice(0, 1000));
+
+          const expLabel = record.exp > 0 ? `${record.days} 天（至 ${formatTs(record.exp)}）` : "永久有效";
+          resultMeta.innerHTML = `<span>👤 ${record.name.replace(/[<>&"]/g, "")}</span><span>💻 ${record.mac}</span><span>⏳ ${expLabel}</span>`;
+          tokenOutput.textContent = record.token;
+          resultBox.classList.add("show");
+          renderLedger();
+          copyText(record.token, "已生成并自动复制授权密钥！");
+        } catch (err) {
+          issueError.textContent = err.message || String(err);
+          issueError.classList.add("show");
+        }
+      });
+
+      copyTokenBtn.addEventListener("click", () => {
+        if (latestIssued) copyText(latestIssued.token, "已复制授权密钥");
+      });
+      copyWechatBtn.addEventListener("click", () => {
+        if (latestIssued) copyText(formatWechatNotice(latestIssued), "已复制完整通知，可直接粘贴发给员工");
+      });
+
+      exportCsvBtn.addEventListener("click", () => {
+        const list = loadLedger();
+        if (!list.length) return showToast("暂无可导出的发码记录");
+        const header = "签发时间,员工姓名,绑定MAC,有效天数,到期时间,授权密钥\n";
+        const rows = list.map((r) => [
+          formatTs(r.iat),
+          `"${(r.name || "").replace(/"/g, '""')}"`,
+          r.mac,
+          r.days || "永久",
+          r.exp > 0 ? formatTs(r.exp) : "永久有效",
+          r.token
+        ].join(",")).join("\n");
+        const blob = new Blob(["\uFEFF" + header + rows], { type: "text/csv;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `SignalDesk-授权台账-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+      });
+
+      clearHistoryBtn.addEventListener("click", () => {
+        if (confirm("确认清空当前浏览器的本地发码记录吗？（已发给员工的授权密钥不受影响）")) {
+          saveLedger([]);
+          renderLedger();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
