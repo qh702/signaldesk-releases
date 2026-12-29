@@ -10,14 +10,14 @@
 
 <p align="center">
   <a href="https://github.com/qh702/signaldesk-releases/releases/latest"><img src="https://img.shields.io/badge/Latest_Release-v1.2.0-2563eb?style=flat-square" alt="Latest Release v1.2.0" /></a>
-  <a href="https://qh702.github.io/signaldesk-releases/"><img src="https://img.shields.io/badge/Official_Website-Download_Page-10b981?style=flat-square" alt="Official Download Page" /></a>
+  <a href="https://desk.caifushai.com/"><img src="https://img.shields.io/badge/Official_Website-Download_Page-10b981?style=flat-square" alt="Official Download Page" /></a>
   <img src="https://img.shields.io/badge/Windows-10_%2F_11_(64--bit)-0078d4?style=flat-square" alt="Windows 10/11 x64" />
   <img src="https://img.shields.io/badge/macOS-Apple_Silicon_%7C_Intel-111827?style=flat-square" alt="macOS Apple Silicon | Intel" />
   <img src="https://img.shields.io/badge/Integrity-SHA--256_%26_Ed25519_Verified-6366f1?style=flat-square" alt="SHA-256 Verified" />
 </p>
 
 <p align="center">
-  <a href="https://qh702.github.io/signaldesk-releases/">🌐 官方下载落地页</a> ·
+  <a href="https://desk.caifushai.com/">🌐 官方下载落地页</a> ·
   <a href="#-官方安装包下载">📥 安装包下载</a> ·
   <a href="#-核心特性">✨ 核心特性</a> ·
   <a href="#-安装与指纹核验说明">🔐 安装与指纹核验</a> ·
@@ -40,7 +40,7 @@
 
 ## 📥 官方安装包下载
 
-您可以访问自动识别操作系统的 [**🌐 官方下载落地页 (`https://qh702.github.io/signaldesk-releases/`)**](https://qh702.github.io/signaldesk-releases/)，或在下方表格及 [**GitHub Releases**](https://github.com/qh702/signaldesk-releases/releases) 直接下载对应安装包：
+您可以访问自动识别操作系统的 [**🌐 官方下载落地页 (`https://desk.caifushai.com/`)**](https://desk.caifushai.com/)，或在下方表格及 [**GitHub Releases**](https://github.com/qh702/signaldesk-releases/releases) 直接下载对应安装包：
 
 | 操作系统 | 适用架构 | 安装包下载链接 | 安装特性说明 |
 | :--- | :--- | :--- | :--- |

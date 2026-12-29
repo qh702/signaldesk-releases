@@ -2,7 +2,7 @@
   "version": "1.2.0",
   "force": false,
   "pub_date": "2026-12-29T19:14:47.617Z",
-  "landing_url": "https://qh702.github.io/signaldesk-releases/",
+  "landing_url": "https://desk.caifushai.com/",
   "notes": [
     "SignalDesk Lite v1.2.0 正式版发布",
     "支持四线程物理隔离实时收发、多路并发注册与本机硬件监控"
@@ -13,33 +13,33 @@
       "sha256": "d7568e15af66adff3f0174da284162a04d26fb218cdd82f63561f6ac53f796ac",
       "signature": "1WN93bgnSRqPvatVGVoy0jK8k98BigpXMjhJoZ2XNBKrjutuV3Y9shLNTuju1G1fRuN8I0g3WuuLg723WxYWCw",
       "size": 12522186,
-      "fallback_url": "https://qh702.github.io/signaldesk-releases/"
+      "fallback_url": "https://desk.caifushai.com/"
     },
     "darwin-aarch64": {
       "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.2.0/SignalDesk-Lite_1.2.0_aarch64.app.tar.gz",
       "sha256": "9a042b1a13f45538359817e08edd98356491ec4239952ed7381c8898ec94ae6a",
       "signature": "1w04Bbr7fqSFxUH0dJfsFC2eEARXGBpB6_6pw79bktpKbBtFl9H456-vHdKzsiy6zWnZD3x3io9lPeA3R5YVCw",
       "size": 16784120,
-      "fallback_url": "https://qh702.github.io/signaldesk-releases/"
+      "fallback_url": "https://desk.caifushai.com/"
     },
     "darwin-aarch64-dmg": {
       "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.2.0/SignalDesk-Lite_1.2.0_aarch64.dmg",
       "sha256": "bf1356b5dab520b7a53634ddac4d3d343a15683a6fbc34388d8928b7180dacb7",
       "size": 17445952,
-      "fallback_url": "https://qh702.github.io/signaldesk-releases/"
+      "fallback_url": "https://desk.caifushai.com/"
     },
     "darwin-x86_64": {
       "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.2.0/SignalDesk-Lite_1.2.0_x64.app.tar.gz",
       "sha256": "2d8d395724957f7eef98964f49f91372a2b48a508e9dadbf6c3e429b7e964a9a",
       "signature": "fQ6tIGa465cV810UTnwEbNX9ycnQO6jTlSBq-VM30UaKpkq1vkOcoY_DaL1TfyBdBTc4xNXNnhe63B0mvCJhDA",
       "size": 17728149,
-      "fallback_url": "https://qh702.github.io/signaldesk-releases/"
+      "fallback_url": "https://desk.caifushai.com/"
     },
     "darwin-x86_64-dmg": {
       "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.2.0/SignalDesk-Lite_1.2.0_x64.dmg",
       "sha256": "0fe81d61c3ab737893d8f3f186bf9f3478deb4194505c335c80054403ccc580d",
       "size": 18363517,
-      "fallback_url": "https://qh702.github.io/signaldesk-releases/"
+      "fallback_url": "https://desk.caifushai.com/"
     }
   },
   "downloads": [
