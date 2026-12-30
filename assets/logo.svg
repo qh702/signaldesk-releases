@@ -1,29 +1,27 @@
 <svg width="128" height="128" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="sd-logo-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#46B2FF" />
-      <stop offset="46%" stop-color="#2563EB" />
-      <stop offset="100%" stop-color="#1733A5" />
+    <linearGradient id="sd-tile-bg" x1="10" y1="3" x2="54" y2="61" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="60%" stop-color="#F8FAFC" />
+      <stop offset="100%" stop-color="#EEF4FC" />
     </linearGradient>
-    <radialGradient id="sd-logo-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(20 14) rotate(52) scale(38)">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.35" />
-      <stop offset="65%" stop-color="#60A5FA" stop-opacity="0.08" />
-      <stop offset="100%" stop-color="#1E3A8A" stop-opacity="0" />
-    </radialGradient>
-    <linearGradient id="sd-logo-border" x1="12" y1="4" x2="52" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.54" />
-      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.14" />
-      <stop offset="100%" stop-color="#93C5FD" stop-opacity="0.3" />
+    <linearGradient id="sd-tile-border" x1="12" y1="4" x2="52" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#CBD5E1" stop-opacity="0.65" />
+      <stop offset="100%" stop-color="#94A3B8" stop-opacity="0.45" />
     </linearGradient>
-    <linearGradient id="sd-logo-bubble" x1="14" y1="15" x2="50" y2="49" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.26" />
-      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.08" />
+    <linearGradient id="sd-bubble-bg" x1="14" y1="16" x2="50" y2="49" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EFF6FF" />
+      <stop offset="100%" stop-color="#DBEAFE" />
+    </linearGradient>
+    <linearGradient id="sd-wave-fg" x1="16" y1="21" x2="48" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6" />
+      <stop offset="52%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#1D4ED8" />
     </linearGradient>
   </defs>
-  <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#sd-logo-bg)" />
-  <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#sd-logo-glow)" />
-  <rect x="3.75" y="3.75" width="56.5" height="56.5" rx="15.25" stroke="url(#sd-logo-border)" stroke-width="1.5" />
-  <path d="M20.5 16.5H43.5C48.4706 16.5 52.5 20.5294 52.5 25.5V35.2C52.5 40.1706 48.4706 44.2 43.5 44.2H30.2L21.1 49.4C19.95 50.06 18.5 49.23 18.5 47.9V43.95C14.48 43.09 11.5 39.5 11.5 35.2V25.5C11.5 20.5294 15.5294 16.5 20.5 16.5Z" fill="url(#sd-logo-bubble)" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.2" />
-  <path d="M17.5 30.5H23.6L28.1 21.2L34.6 39.8L39.4 30.5H46.5" stroke="#FFFFFF" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round" />
-  <circle cx="47.2" cy="21.5" r="2.6" fill="#7DD3FC" />
+  <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#sd-tile-bg)" />
+  <rect x="3.6" y="3.6" width="56.8" height="56.8" rx="15.4" stroke="url(#sd-tile-border)" stroke-width="1.2" />
+  <path d="M20.5 16.5H43.5C48.4706 16.5 52.5 20.5294 52.5 25.5V35.2C52.5 40.1706 48.4706 44.2 43.5 44.2H30.2L21.1 49.4C19.95 50.06 18.5 49.23 18.5 47.9V43.95C14.48 43.09 11.5 39.5 11.5 35.2V25.5C11.5 20.5294 15.5294 16.5 20.5 16.5Z" fill="url(#sd-bubble-bg)" stroke="#3B82F6" stroke-opacity="0.22" stroke-width="1.15" />
+  <path d="M17.5 30.5H23.6L28.1 21.2L34.6 39.8L39.4 30.5H46.5" stroke="url(#sd-wave-fg)" stroke-width="4.15" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="47.2" cy="21.5" r="2.55" fill="#0EA5E9" />
 </svg>
