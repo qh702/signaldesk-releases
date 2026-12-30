@@ -1,6 +1,6 @@
 {
-  "version": 9,
-  "updated_at": 1798666939,
+  "version": 10,
+  "updated_at": 1798666960,
   "entries": [
     {
       "mac": "00:E0:70:AF:48:4D",
@@ -9,5 +9,5 @@
       "revoked_at": 1798666938
     }
   ],
-  "signature": "wapiKFycIj51yBVl95iykes3nSS5HFBGJYhkBQsgzHO5ObXDkOtz59ybXs-mTf1sJr68v0JgMgId4T5yePoPDg"
+  "signature": "lGzdn9nAlUdaqB0fuV0Tei-x4xFGn3sS6AYUAlUI271lQGBxwW5f8gWAYaHqTYMV-Db-IlZGnM7EbjmS-roEDA"
 }
