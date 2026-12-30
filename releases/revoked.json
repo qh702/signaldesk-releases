@@ -1,13 +1,6 @@
 {
-  "version": 10,
-  "updated_at": 1798666960,
-  "entries": [
-    {
-      "mac": "00:E0:70:AF:48:4D",
-      "license_id": null,
-      "reason": "管理员手动远程停用",
-      "revoked_at": 1798666938
-    }
-  ],
-  "signature": "lGzdn9nAlUdaqB0fuV0Tei-x4xFGn3sS6AYUAlUI271lQGBxwW5f8gWAYaHqTYMV-Db-IlZGnM7EbjmS-roEDA"
+  "version": 11,
+  "updated_at": 1798673765,
+  "entries": [],
+  "signature": "qHY1KTJmcqYeKNkbp2bmazzFRnON8R1XsuwRLxQ8xOItLVYpf45HDGWQHl8WcZVlJqGzESsZQirqTJZYTISCBg"
 }
