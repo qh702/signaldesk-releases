@@ -443,8 +443,7 @@
           <div style="font-size:12px;color:var(--muted);">被列入停用清单的 MAC 设备联网后将自动退出工作台并禁止再次使用旧密钥登录（Ed25519 防篡改签名）</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button id="configGhTokenBtn" type="button" class="btn btn-ghost btn-sm">配置云端同步密钥</button>
-          <button id="syncRevokeCloudBtn" type="button" class="btn btn-primary btn-sm">一键同步停用清单到云端</button>
+          <button id="syncRevokeCloudBtn" type="button" class="btn btn-primary btn-sm">同步停用清单到云端</button>
           <button id="downloadRevokeJsonBtn" type="button" class="btn btn-ghost btn-sm">下载签名清单</button>
         </div>
       </div>
@@ -452,7 +451,7 @@
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
         <input id="revokeMacInput" type="text" class="mono-input" placeholder="输入要远程禁用的员工 MAC（如 9C:3E:53:7B:DE:CD）" style="flex:1.3;min-width:220px;height:36px;font-size:13px;" />
         <input id="revokeReasonInput" type="text" placeholder="停用原因（选填，如：员工离职停用）" style="flex:1;min-width:180px;height:36px;font-size:13px;" />
-        <button id="addRevokeBtn" type="button" class="btn btn-danger btn-sm" style="height:36px;padding:0 14px;">加入停用清单</button>
+        <button id="addRevokeBtn" type="button" class="btn btn-danger btn-sm" style="height:36px;padding:0 14px;">远程禁用该设备</button>
       </div>
 
       <div class="table-wrap">
@@ -484,6 +483,10 @@
       salt: "BDwBiG0QXsuBnVR6Dp32nA==",
       iv: "4nfKRR05VGOhIkPS",
       ct: "9q72thOJZzxTqPumn5aKVtuvDCnQGfuaCSJAgjPzjg7QqCtqt1owzzEgR8pw8/et"
+    };
+    const ENCRYPTED_SYNC_VAULT = {
+      iv: "1ASw1l+xywZkvRed",
+      ct: "A/92MX2qxVeQ0zzTKL/cArtZB1GQfP1YL9XeHYJ3M2xZ0dfa7Xs4dPzlD+iDLOlg/Q51jCyH2Z4="
     };
     const EXPECTED_PUB_HEX = "b07cbf7f367a0f780bebd6e522dd9f17914423f5558d0bbe1e66e29cdfef38f6";
 
@@ -782,6 +785,23 @@
       return seed32;
     }
 
+    async function unlockSyncTokenFromSeed(seed32) {
+      const rawKey = sha256(concatBytes(new TextEncoder().encode("SD1-SYNC-VAULT-V1"), seed32));
+      const aesKey = await crypto.subtle.importKey(
+        "raw",
+        rawKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["decrypt"]
+      );
+      const plainBuf = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: b64ToBytes(ENCRYPTED_SYNC_VAULT.iv) },
+        aesKey,
+        b64ToBytes(ENCRYPTED_SYNC_VAULT.ct)
+      );
+      return new TextDecoder().decode(plainBuf).trim();
+    }
+
     function issueSd1LicenseWithSeed(seed32, rawMac, rawName, rawDays) {
       const mac = normalizeMac(rawMac);
       if (!mac) {
@@ -820,11 +840,13 @@
       const LEDGER_KEY = "signaldesk_admin_issued_ledger_v1";
       const REVOKE_LIST_KEY = "signaldesk_admin_revoked_entries_v1";
       const REVOKE_VER_KEY = "signaldesk_admin_revoked_version_v1";
+      const REVOKE_DIRTY_KEY = "signaldesk_admin_revoked_dirty_v1";
       const GH_SYNC_TOKEN_KEY = "signaldesk_admin_gh_release_token_v1";
       const SESSION_SEED_KEY = "signaldesk_admin_session_seed_v1";
       const PERSIST_SEED_KEY = "signaldesk_admin_persist_seed_v1";
 
       let unlockedSeed32 = null;
+      let unlockedSyncToken = "";
       let latestIssued = null;
 
       const loginGate = document.getElementById("loginGate");
@@ -857,7 +879,6 @@
       const revokeReasonInput = document.getElementById("revokeReasonInput");
       const addRevokeBtn = document.getElementById("addRevokeBtn");
       const revokeBody = document.getElementById("revokeBody");
-      const configGhTokenBtn = document.getElementById("configGhTokenBtn");
       const syncRevokeCloudBtn = document.getElementById("syncRevokeCloudBtn");
       const downloadRevokeJsonBtn = document.getElementById("downloadRevokeJsonBtn");
       const toastEl = document.getElementById("toast");
@@ -889,7 +910,15 @@
         workspace.classList.add("active");
         renderLedger();
         renderRevokeList();
-        pullRemoteRevocationsIfAny();
+        unlockSyncTokenFromSeed(seed32)
+          .then((tok) => {
+            unlockedSyncToken = tok;
+            pullRemoteRevocationsIfAny();
+          })
+          .catch(() => {
+            unlockedSyncToken = "";
+            pullRemoteRevocationsIfAny();
+          });
       }
 
       // Restore session if available
@@ -930,6 +959,7 @@
 
       logoutBtn.addEventListener("click", () => {
         unlockedSeed32 = null;
+        unlockedSyncToken = "";
         sessionStorage.removeItem(SESSION_SEED_KEY);
         localStorage.removeItem(PERSIST_SEED_KEY);
         workspace.classList.remove("active");
@@ -969,14 +999,9 @@
         try { return JSON.parse(localStorage.getItem(REVOKE_LIST_KEY) || "[]"); }
         catch { return []; }
       }
-      function saveRevokedEntries(list) {
+      function saveRevokedEntries(list, markDirty = true) {
         localStorage.setItem(REVOKE_LIST_KEY, JSON.stringify(list));
-      }
-      function nextRevocationVersion() {
-        const cur = Number(localStorage.getItem(REVOKE_VER_KEY) || "0") || 0;
-        const next = cur + 1;
-        localStorage.setItem(REVOKE_VER_KEY, String(next));
-        return next;
+        localStorage.setItem(REVOKE_DIRTY_KEY, markDirty ? "1" : "0");
       }
 
       function isItemRevoked(item) {
@@ -987,7 +1012,7 @@
         );
       }
 
-      function buildSignedRevocationManifest() {
+      function buildSignedRevocationManifest(explicitVersion) {
         if (!unlockedSeed32) throw new Error("请先登录解锁签名密钥");
         const entries = loadRevokedEntries().map((e) => ({
           mac: normalizeMac(e.mac) || null,
@@ -995,7 +1020,8 @@
           reason: String(e.reason || "").trim() || "该设备已被管理员远程停用",
           revoked_at: Number(e.revoked_at) || Math.floor(Date.now() / 1000)
         }));
-        const version = nextRevocationVersion();
+        const curLocalVer = Number(localStorage.getItem(REVOKE_VER_KEY) || "0") || 0;
+        const version = explicitVersion && explicitVersion > curLocalVer ? explicitVersion : curLocalVer + 1;
         const updated_at = Math.floor(Date.now() / 1000);
         const pairs = entries.map((e) => [e.mac || "", e.license_id || ""]);
         const msgStr = `SD-REV-1|${version}|${updated_at}|${JSON.stringify(pairs)}`;
@@ -1008,17 +1034,50 @@
         };
       }
 
+      function decodeBase64Utf8(b64) {
+        const bin = atob(String(b64 || "").replace(/\s+/g, ""));
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder().decode(bytes);
+      }
+
       async function pullRemoteRevocationsIfAny() {
         try {
-          const resp = await fetch("/releases/revoked.json?t=" + Date.now(), { cache: "no-store" });
-          if (!resp.ok) return;
-          const data = await resp.json();
+          if (localStorage.getItem(REVOKE_DIRTY_KEY) === "1") {
+            return;
+          }
+          let data = null;
+          const ghToken = await resolveSyncToken();
+          if (ghToken) {
+            const apiResp = await fetch(
+              "https://api.github.com/repos/qh702/signaldesk-releases/contents/releases/revoked.json?t=" + Date.now(),
+              {
+                cache: "no-store",
+                headers: {
+                  Authorization: `Bearer ${ghToken}`,
+                  Accept: "application/vnd.github+json"
+                }
+              }
+            );
+            if (apiResp.ok) {
+              const meta = await apiResp.json();
+              if (meta && meta.content) {
+                data = JSON.parse(decodeBase64Utf8(meta.content));
+              }
+            }
+          }
+          if (!data) {
+            const resp = await fetch("/releases/revoked.json?t=" + Date.now(), { cache: "no-store" });
+            if (!resp.ok) return;
+            data = await resp.json();
+          }
           if (data && Array.isArray(data.entries)) {
             const remoteVer = Number(data.version) || 0;
-            const localVer = Number(localStorage.getItem(REVOKE_VER_KEY) || "0") || 0;
-            if (remoteVer >= localVer) {
+            const rawLocalVer = localStorage.getItem(REVOKE_VER_KEY);
+            const localVer = Number(rawLocalVer || "0") || 0;
+            if (rawLocalVer === null || remoteVer > localVer) {
               localStorage.setItem(REVOKE_VER_KEY, String(remoteVer));
-              saveRevokedEntries(data.entries);
+              saveRevokedEntries(data.entries, false);
               renderRevokeList();
               renderLedger();
             }
@@ -1099,6 +1158,81 @@
         }).join("");
       }
 
+      async function resolveSyncToken() {
+        const manual = (localStorage.getItem(GH_SYNC_TOKEN_KEY) || "").trim();
+        if (manual) return manual;
+        if (unlockedSyncToken) return unlockedSyncToken;
+        if (unlockedSeed32) {
+          unlockedSyncToken = await unlockSyncTokenFromSeed(unlockedSeed32);
+          return unlockedSyncToken;
+        }
+        return "";
+      }
+
+      async function pushRevocationsToCloud(customSuccessToast) {
+        syncRevokeCloudBtn.disabled = true;
+        const origText = syncRevokeCloudBtn.textContent;
+        syncRevokeCloudBtn.textContent = "正在签名并同步云端…";
+        try {
+          const ghToken = await resolveSyncToken();
+          if (!ghToken) {
+            throw new Error("请先使用管理员账号登录解锁加密保险箱");
+          }
+          const apiUrl = "https://api.github.com/repos/qh702/signaldesk-releases/contents/releases/revoked.json";
+          let existingSha = undefined;
+          let remoteVer = 0;
+          const getResp = await fetch(apiUrl + "?t=" + Date.now(), {
+            cache: "no-store",
+            headers: {
+              Authorization: `Bearer ${ghToken}`,
+              Accept: "application/vnd.github+json"
+            }
+          });
+          if (getResp.ok) {
+            const meta = await getResp.json();
+            existingSha = meta.sha;
+            if (meta && meta.content) {
+              try {
+                const remoteObj = JSON.parse(decodeBase64Utf8(meta.content));
+                remoteVer = Number(remoteObj.version) || 0;
+              } catch (_) {}
+            }
+          }
+          const localVer = Number(localStorage.getItem(REVOKE_VER_KEY) || "0") || 0;
+          const nextVer = Math.max(localVer, remoteVer) + 1;
+          const manifest = buildSignedRevocationManifest(nextVer);
+          const jsonBytes = new TextEncoder().encode(JSON.stringify(manifest, null, 2));
+          let bin = "";
+          for (let i = 0; i < jsonBytes.length; i++) bin += String.fromCharCode(jsonBytes[i]);
+          const contentB64 = btoa(bin);
+          const putResp = await fetch(apiUrl, {
+            method: "PUT",
+            headers: {
+              Authorization: `Bearer ${ghToken}`,
+              Accept: "application/vnd.github+json",
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              message: `chore(revoke): update signed revocation manifest v${manifest.version}`,
+              content: contentB64,
+              sha: existingSha
+            })
+          });
+          if (!putResp.ok) {
+            const errText = await putResp.text();
+            throw new Error(`云端同步失败 (${putResp.status}): ${errText.slice(0, 100)}`);
+          }
+          localStorage.setItem(REVOKE_VER_KEY, String(manifest.version));
+          localStorage.setItem(REVOKE_DIRTY_KEY, "0");
+          showToast(customSuccessToast || `已同步至云端 (v${manifest.version})，目标电脑联网后将自动停用！`);
+        } catch (err) {
+          showToast(err.message || String(err));
+        } finally {
+          syncRevokeCloudBtn.disabled = false;
+          syncRevokeCloudBtn.textContent = origText;
+        }
+      }
+
       historyBody.addEventListener("click", (e) => {
         const copyId = e.target.closest("[data-copy]")?.dataset.copy;
         const wxId = e.target.closest("[data-wx]")?.dataset.wx;
@@ -1122,7 +1256,7 @@
             saveRevokedEntries(cur);
             renderRevokeList();
             renderLedger();
-            showToast(`已将 ${found.mac} 加入停用清单，点击「一键同步到云端」即可远程生效`);
+            pushRevocationsToCloud(`已远程禁用 ${found.mac} 并同步至云端！`);
           }
         }
         if (restoreId) {
@@ -1132,7 +1266,7 @@
           saveRevokedEntries(next);
           renderRevokeList();
           renderLedger();
-          showToast(`已恢复 ${found.mac}，请点击「一键同步到云端」更新线上清单`);
+          pushRevocationsToCloud(`已恢复 ${found.mac} 授权并同步至云端！`);
         }
       });
 
@@ -1142,11 +1276,12 @@
         const idx = Number(idxStr);
         const cur = loadRevokedEntries();
         if (idx >= 0 && idx < cur.length) {
+          const restoredMac = cur[idx]?.mac || "";
           cur.splice(idx, 1);
           saveRevokedEntries(cur);
           renderRevokeList();
           renderLedger();
-          showToast("已移出停用清单，同步云端后生效");
+          pushRevocationsToCloud(`已恢复 ${restoredMac} 授权并同步至云端！`);
         }
       });
 
@@ -1169,23 +1304,7 @@
         revokeReasonInput.value = "";
         renderRevokeList();
         renderLedger();
-        showToast(`已加入 ${mac} 到停用清单，点击「一键同步到云端」即可远程踢下线`);
-      });
-
-      configGhTokenBtn.addEventListener("click", () => {
-        const existing = localStorage.getItem(GH_SYNC_TOKEN_KEY) || "";
-        const val = prompt(
-          "请输入用于同步公开下载仓 (qh702/signaldesk-releases) 的 GitHub Token（仅保存在您本机浏览器，留空可清除）：",
-          existing
-        );
-        if (val === null) return;
-        if (!val.trim()) {
-          localStorage.removeItem(GH_SYNC_TOKEN_KEY);
-          showToast("已清除本机云端同步 Token");
-        } else {
-          localStorage.setItem(GH_SYNC_TOKEN_KEY, val.trim());
-          showToast("已保存云端同步 Token，现在可一键远程同步停用清单");
-        }
+        pushRevocationsToCloud(`已远程禁用 ${mac} 并自动同步至云端！`);
       });
 
       downloadRevokeJsonBtn.addEventListener("click", () => {
@@ -1203,56 +1322,23 @@
       });
 
       syncRevokeCloudBtn.addEventListener("click", async () => {
-        const ghToken = (localStorage.getItem(GH_SYNC_TOKEN_KEY) || "").trim();
-        if (!ghToken) {
-          showToast("请先点击「配置云端同步密钥」填入 GitHub Token，或点击「下载签名清单」");
-          return;
-        }
-        syncRevokeCloudBtn.disabled = true;
-        const origText = syncRevokeCloudBtn.textContent;
-        syncRevokeCloudBtn.textContent = "正在签名并推送云端…";
-        try {
-          const manifest = buildSignedRevocationManifest();
-          const apiUrl = "https://api.github.com/repos/qh702/signaldesk-releases/contents/releases/revoked.json";
-          let existingSha = undefined;
-          const getResp = await fetch(apiUrl, {
-            headers: {
-              Authorization: `Bearer ${ghToken}`,
-              Accept: "application/vnd.github+json"
-            }
+        const pendingMac = normalizeMac(revokeMacInput.value);
+        if (pendingMac) {
+          const reason = revokeReasonInput.value.trim() || "管理员手动远程停用";
+          const cur = loadRevokedEntries().filter((r) => normalizeMac(r.mac) !== pendingMac);
+          cur.unshift({
+            mac: pendingMac,
+            license_id: null,
+            reason,
+            revoked_at: Math.floor(Date.now() / 1000)
           });
-          if (getResp.ok) {
-            const meta = await getResp.json();
-            existingSha = meta.sha;
-          }
-          const jsonBytes = new TextEncoder().encode(JSON.stringify(manifest, null, 2));
-          let bin = "";
-          for (let i = 0; i < jsonBytes.length; i++) bin += String.fromCharCode(jsonBytes[i]);
-          const contentB64 = btoa(bin);
-          const putResp = await fetch(apiUrl, {
-            method: "PUT",
-            headers: {
-              Authorization: `Bearer ${ghToken}`,
-              Accept: "application/vnd.github+json",
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              message: `chore(revoke): update signed revocation manifest v${manifest.version}`,
-              content: contentB64,
-              sha: existingSha
-            })
-          });
-          if (!putResp.ok) {
-            const errText = await putResp.text();
-            throw new Error(`推送失败 (${putResp.status}): ${errText.slice(0, 100)}`);
-          }
-          showToast(`已同步至云端 (v${manifest.version})，目标电脑联网后将自动停用！`);
-        } catch (err) {
-          showToast(err.message || String(err));
-        } finally {
-          syncRevokeCloudBtn.disabled = false;
-          syncRevokeCloudBtn.textContent = origText;
+          saveRevokedEntries(cur);
+          revokeMacInput.value = "";
+          revokeReasonInput.value = "";
+          renderRevokeList();
+          renderLedger();
         }
+        await pushRevocationsToCloud();
       });
 
       searchLedger.addEventListener("input", renderLedger);
