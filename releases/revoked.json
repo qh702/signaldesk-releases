@@ -1,13 +1,6 @@
 {
-  "version": 5,
-  "updated_at": 1798618764,
-  "entries": [
-    {
-      "mac": "9C:3E:53:7B:DE:CD",
-      "license_id": "b9f166e3-9f38-4bac-9172-840919930926",
-      "reason": "停用 管理员 设备",
-      "revoked_at": 1798618763
-    }
-  ],
-  "signature": "4f_C1mQZWcdpUoULFoK23Ee0ek_gKmWQAL0GKZDApK_uOQOpdI3J45lRlf5Zh5BTDAWxysZDRNW4_KVbSGhBAA"
+  "version": 6,
+  "updated_at": 1798618828,
+  "entries": [],
+  "signature": "nEPEn1QLgYfGLZ19113h_xM50k93FgAS-T5FxjHs61VH_dux_ifjtWax3CaSjO-ciyF8aUWmdRURHvLInH2tCA"
 }
