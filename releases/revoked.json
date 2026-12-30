@@ -1,6 +1,13 @@
 {
-  "version": 1,
-  "updated_at": 1798613883,
-  "entries": [],
-  "signature": "w0XFAzp_6MoACwv5pWcajPnAW4tQxyfH19iCmmR6ucboxRoSAD2qCvb6QGFJsg5fVrAABz64tgol_t-8CHIXBQ"
+  "version": 3,
+  "updated_at": 1798615074,
+  "entries": [
+    {
+      "mac": "9C:3E:53:7B:DE:CD",
+      "license_id": null,
+      "reason": "测试一下停用",
+      "revoked_at": 1798615073
+    }
+  ],
+  "signature": "qjxfMDquPwEM0LoZ39fdR3rNGhiKri5yGKagx7z7W8kjSrxT-lrvJErscjlYctg2oAUvbhL-VjFfdr7y_1kbAA"
 }
