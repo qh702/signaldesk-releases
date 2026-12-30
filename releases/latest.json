@@ -1,79 +1,79 @@
 {
-  "version": "1.3.1",
-  "min_version": "1.3.1",
+  "version": "1.3.2",
+  "min_version": "1.3.2",
   "force": true,
-  "pub_date": "2026-12-30T08:16:52.873Z",
+  "pub_date": "2026-12-30T14:08:26.764Z",
   "landing_url": "https://desk.caifushai.com/",
   "notes": [
-    "1. 新增独立专属设备授权停用卡片页面，清晰展示停用原因、停用时间与本机 MAC",
-    "2. 优化远程授权校验为启动即查 + 15 分钟低频防缓存静态检测，无同 IP 限流与高频轮询",
+    "1. 优化单聊 428 验证体验：触发 428 解票期间气泡实时显示「打码中...」，其余发送过程显示「发送中...」，并消除单平台多层超时死等阻塞",
+    "2. 新增独立专属设备授权停用卡片页面与 15 分钟低频防缓存静态检测",
     "3. 多开群发批次控制、客户隐私回复手机号保留与备注拉黑、置顶便签快捷回复与全列表原生右键菜单"
   ],
   "platforms": {
     "windows-x86_64": {
-      "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.3.1/SignalDesk-Lite-Setup_1.3.1_x64.exe",
-      "sha256": "3408f840244fcd5dd4551ea153e6540ec821bd7168664a59f1c2d2a2514c7137",
-      "signature": "1bd4VYwyOR92D4_I8t-weY-ccRF6jklhUpn82ydZ22iStNCZQ6T6AXRyQGRpe9J9hJUcz5OVETfMm2GdEXNpBA",
-      "size": 10571141,
+      "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.3.2/SignalDesk-Lite-Setup_1.3.2_x64.exe",
+      "sha256": "c06346ad760a3638e6ddf88067a2189c5fb9ea5a11c28103f9c72c69cc2cfcdc",
+      "signature": "OiLGDpzV54TEjwZYCzb2KCrRwLrqaUtgy7qG93HJjy3DRn6caXzIAVa4ovAnj6p_2mZHqe6BeyGBgbo-9_gtCA",
+      "size": 10591913,
       "fallback_url": "https://desk.caifushai.com/"
     },
     "darwin-aarch64": {
-      "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.3.1/SignalDesk-Lite_1.3.1_aarch64.app.tar.gz",
-      "sha256": "1e20d8bea97642051d8e56999bac5061ef3b7363cd37a434790111734f1c0946",
-      "signature": "sBGsPRvQAHN0Rl-mj_vBOR_4QENrY0mfEx4VwIyWp4fg9zxZ0CqCCBI3A4-1UcFKsrwx3BZYxspUhgpdsiltCg",
-      "size": 15821164,
+      "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.3.2/SignalDesk-Lite_1.3.2_aarch64.app.tar.gz",
+      "sha256": "0d0c94136fa98cb2e8d3febf16d4a976051ebc87f9f64be4e1d6973139fe58a0",
+      "signature": "UFldi_6FhgCBHOIhrHx_JPiCIAwgaHYfuK4vtHkmS_bO6Ner9tuxh-CYBOOnCbju0m2DY0kLzB_NTB8a5WxZAA",
+      "size": 15822773,
       "fallback_url": "https://desk.caifushai.com/"
     },
     "darwin-aarch64-dmg": {
-      "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.3.1/SignalDesk-Lite_1.3.1_aarch64.dmg",
-      "sha256": "c4179931f2a845125320a08d73d6d13f8555d224ba86071189ca2f15187f794a",
-      "size": 16131973,
+      "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.3.2/SignalDesk-Lite_1.3.2_aarch64.dmg",
+      "sha256": "dd857d1a6e8f3d7ecae057904f2767a36fbfa3afa90bd184f46619d4aad1045f",
+      "size": 16135098,
       "fallback_url": "https://desk.caifushai.com/"
     },
     "darwin-x86_64": {
-      "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.3.1/SignalDesk-Lite_1.3.1_x64.app.tar.gz",
-      "sha256": "cc1498f6c2842ecde372b9f4f3cb25f269b18f77efbc41a2867f15f0d0137ba9",
-      "signature": "Pc7LGsBx8Xym7MbIllQjfX2yFTk6Z7i2aR4GVhOk5_0PfqmhKuBFXSfz6kSee_Nq9s-GwTJYN7-7lr2b3PMGAQ",
-      "size": 17236466,
+      "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.3.2/SignalDesk-Lite_1.3.2_x64.app.tar.gz",
+      "sha256": "33fcd65203a984812a57425bf482bbc723e4e0f304bdba2b09d377edb1cc5989",
+      "signature": "PUUoUKuuTtxKecaTZji9ULj35nkgC0NlkrD00KXER16HqojL4qj8pjh2Ehpl8g1-6mN-qbHloMjRYctMjuCHAw",
+      "size": 17241987,
       "fallback_url": "https://desk.caifushai.com/"
     },
     "darwin-x86_64-dmg": {
-      "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.3.1/SignalDesk-Lite_1.3.1_x64.dmg",
-      "sha256": "475553bb0547b538c5f615156ecd4ae089c49b87743f107828da71d3990f68a5",
-      "size": 17527084,
+      "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.3.2/SignalDesk-Lite_1.3.2_x64.dmg",
+      "sha256": "77c44f430def823ed6e98ad3c7a3fbbb634bcefff4519d8739500769b9f67768",
+      "size": 17539706,
       "fallback_url": "https://desk.caifushai.com/"
     }
   },
   "downloads": [
     {
-      "fileName": "SignalDesk-Lite-Setup_1.3.1_x64.exe",
-      "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.3.1/SignalDesk-Lite-Setup_1.3.1_x64.exe",
-      "sha256": "3408f840244fcd5dd4551ea153e6540ec821bd7168664a59f1c2d2a2514c7137",
-      "size": 10571141
+      "fileName": "SignalDesk-Lite-Setup_1.3.2_x64.exe",
+      "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.3.2/SignalDesk-Lite-Setup_1.3.2_x64.exe",
+      "sha256": "c06346ad760a3638e6ddf88067a2189c5fb9ea5a11c28103f9c72c69cc2cfcdc",
+      "size": 10591913
     },
     {
-      "fileName": "SignalDesk-Lite_1.3.1_aarch64.app.tar.gz",
-      "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.3.1/SignalDesk-Lite_1.3.1_aarch64.app.tar.gz",
-      "sha256": "1e20d8bea97642051d8e56999bac5061ef3b7363cd37a434790111734f1c0946",
-      "size": 15821164
+      "fileName": "SignalDesk-Lite_1.3.2_aarch64.app.tar.gz",
+      "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.3.2/SignalDesk-Lite_1.3.2_aarch64.app.tar.gz",
+      "sha256": "0d0c94136fa98cb2e8d3febf16d4a976051ebc87f9f64be4e1d6973139fe58a0",
+      "size": 15822773
     },
     {
-      "fileName": "SignalDesk-Lite_1.3.1_aarch64.dmg",
-      "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.3.1/SignalDesk-Lite_1.3.1_aarch64.dmg",
-      "sha256": "c4179931f2a845125320a08d73d6d13f8555d224ba86071189ca2f15187f794a",
-      "size": 16131973
+      "fileName": "SignalDesk-Lite_1.3.2_aarch64.dmg",
+      "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.3.2/SignalDesk-Lite_1.3.2_aarch64.dmg",
+      "sha256": "dd857d1a6e8f3d7ecae057904f2767a36fbfa3afa90bd184f46619d4aad1045f",
+      "size": 16135098
     },
     {
-      "fileName": "SignalDesk-Lite_1.3.1_x64.app.tar.gz",
-      "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.3.1/SignalDesk-Lite_1.3.1_x64.app.tar.gz",
-      "sha256": "cc1498f6c2842ecde372b9f4f3cb25f269b18f77efbc41a2867f15f0d0137ba9",
-      "size": 17236466
+      "fileName": "SignalDesk-Lite_1.3.2_x64.app.tar.gz",
+      "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.3.2/SignalDesk-Lite_1.3.2_x64.app.tar.gz",
+      "sha256": "33fcd65203a984812a57425bf482bbc723e4e0f304bdba2b09d377edb1cc5989",
+      "size": 17241987
     },
     {
-      "fileName": "SignalDesk-Lite_1.3.1_x64.dmg",
-      "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.3.1/SignalDesk-Lite_1.3.1_x64.dmg",
-      "sha256": "475553bb0547b538c5f615156ecd4ae089c49b87743f107828da71d3990f68a5",
-      "size": 17527084
+      "fileName": "SignalDesk-Lite_1.3.2_x64.dmg",
+      "url": "https://github.com/qh702/signaldesk-releases/releases/download/v1.3.2/SignalDesk-Lite_1.3.2_x64.dmg",
+      "sha256": "77c44f430def823ed6e98ad3c7a3fbbb634bcefff4519d8739500769b9f67768",
+      "size": 17539706
     }
   ]
 }
