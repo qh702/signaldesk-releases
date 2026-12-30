@@ -1,6 +1,13 @@
 {
-  "version": 7,
-  "updated_at": 1798659424,
-  "entries": [],
-  "signature": "8KmkDllTrYczS6BcEaSB_wP3CTKMEG5vUQXw5q1TxCUv0EhpyHKV5T0Ge_Gb3UyOEsK8bIq6_oNtKOgKi0RgBA"
+  "version": 8,
+  "updated_at": 1798666759,
+  "entries": [
+    {
+      "mac": "00:E0:70:AF:48:4D",
+      "license_id": "a915e8f2-37d4-491e-8812-0789639e4deb",
+      "reason": "停用 大炮 设备",
+      "revoked_at": 1798666758
+    }
+  ],
+  "signature": "L7_uLwKxxZVDPIN0fdhRZ3cHNtjVR1-XFiYb-pOjWGMKroZqsPjRXP4W-Hplir0hYjIXHUlI3Pz_YuFhz8MwDQ"
 }
