@@ -1,7 +1,13 @@
 {
-  "version": 12,
-  "updated_at": 1798892632,
+  "version": 13,
+  "updated_at": 1798892635,
   "entries": [
+    {
+      "mac": "00:E0:22:3B:02:CA",
+      "license_id": "2554725b-e797-44e4-bcf5-5a009b050de1",
+      "reason": "停用 二孩 设备",
+      "revoked_at": 1798892633
+    },
     {
       "mac": "00:E0:1D:6A:82:49",
       "license_id": "7e13b62c-a9c1-416e-b93c-be0ecad43c4f",
@@ -9,5 +15,5 @@
       "revoked_at": 1798892631
     }
   ],
-  "signature": "DJ-EcpL57EIHONh033dDq8GmWwoALFq2JIFDz9VNKUu8Mexljdr0Zj4nj8SU031JkNKiaZmMftiifp-mo8nNDQ"
+  "signature": "b3ZR8INmmmBU9Xjb8b9RusOrwvBH2pyqIdToqNLPHyw2bbnfnrGaeXjSU3u7jMeqkN-ukl0lbuAEuhBCp8ajAw"
 }
