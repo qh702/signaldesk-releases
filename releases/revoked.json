@@ -1,6 +1,6 @@
 {
-  "version": 13,
-  "updated_at": 1798892635,
+  "version": 14,
+  "updated_at": 1798892642,
   "entries": [
     {
       "mac": "00:E0:22:3B:02:CA",
@@ -15,5 +15,5 @@
       "revoked_at": 1798892631
     }
   ],
-  "signature": "b3ZR8INmmmBU9Xjb8b9RusOrwvBH2pyqIdToqNLPHyw2bbnfnrGaeXjSU3u7jMeqkN-ukl0lbuAEuhBCp8ajAw"
+  "signature": "GlVkRBxGTiLKa4L3J8aalZTa-ezWri4Fjr8GQojcR4wxp_ZHBAfe3SaXm9qx3mjjuhpameqWM43m-u-g0c8lDg"
 }
