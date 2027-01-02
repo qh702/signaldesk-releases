@@ -1,6 +1,13 @@
 {
-  "version": 11,
-  "updated_at": 1798673765,
-  "entries": [],
-  "signature": "qHY1KTJmcqYeKNkbp2bmazzFRnON8R1XsuwRLxQ8xOItLVYpf45HDGWQHl8WcZVlJqGzESsZQirqTJZYTISCBg"
+  "version": 12,
+  "updated_at": 1798892632,
+  "entries": [
+    {
+      "mac": "00:E0:1D:6A:82:49",
+      "license_id": "7e13b62c-a9c1-416e-b93c-be0ecad43c4f",
+      "reason": "停用 逸轩 设备",
+      "revoked_at": 1798892631
+    }
+  ],
+  "signature": "DJ-EcpL57EIHONh033dDq8GmWwoALFq2JIFDz9VNKUu8Mexljdr0Zj4nj8SU031JkNKiaZmMftiifp-mo8nNDQ"
 }
