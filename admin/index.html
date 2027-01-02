@@ -147,7 +147,7 @@
     /* Workspace */
     .workspace {
       display: none;
-      max-width: 880px;
+      max-width: 1080px;
       margin: 0 auto;
       padding: 24px 16px 56px;
       flex-direction: column;
@@ -266,14 +266,20 @@
       font-size: 12px;
       font-weight: 500;
       color: var(--muted);
-      padding: 9px 10px;
+      padding: 9px 8px;
       border-bottom: 1px solid var(--border);
       white-space: nowrap;
     }
     td {
-      padding: 11px 10px;
+      padding: 9px 7px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.05);
       vertical-align: middle;
+    }
+    .table-wrap .btn-sm {
+      height: 28px;
+      padding: 0 9px;
+      font-size: 11.5px;
+      border-radius: 8px;
     }
     .empty-row { text-align: center; color: var(--muted); padding: 28px 10px; }
 
@@ -410,11 +416,12 @@
     <div class="card">
       <div class="ledger-head">
         <div>
-          <div class="card-title" style="margin-bottom:2px;">本设备发码台账记录</div>
-          <div style="font-size:12px;color:var(--muted);">记录保存在您当前设备浏览器中，可随时导出 CSV 表格存档</div>
+          <div class="card-title" style="margin-bottom:2px;">已授权设备发码台账（云端加密多端同步）</div>
+          <div style="font-size:12px;color:var(--muted);">多手机 / 电脑登录自动加密同步（AES-256-GCM 零明文），随时查看、远程禁用或导出 CSV</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <input id="searchLedger" type="text" placeholder="搜索员工或 MAC..." style="height:32px;width:165px;font-size:12.5px;" />
+          <button id="syncLedgerBtn" type="button" class="btn btn-ghost btn-sm">刷新同步</button>
           <button id="exportCsvBtn" type="button" class="btn btn-ghost btn-sm">导出 CSV</button>
           <button id="clearHistoryBtn" type="button" class="btn btn-danger btn-sm">清空记录</button>
         </div>
@@ -802,6 +809,47 @@
       return new TextDecoder().decode(plainBuf).trim();
     }
 
+    function bytesToB64(bytes) {
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    async function deriveLedgerAesKey(seed32) {
+      const rawKey = sha256(concatBytes(new TextEncoder().encode("SD1-LEDGER-VAULT-V1"), seed32));
+      return crypto.subtle.importKey(
+        "raw",
+        rawKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    async function encryptLedgerPayload(seed32, payloadObj) {
+      const aesKey = await deriveLedgerAesKey(seed32);
+      const iv = randomBytes(12);
+      const plain = new TextEncoder().encode(JSON.stringify(payloadObj));
+      const ctBuf = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, aesKey, plain);
+      return {
+        v: 1,
+        updated_at: Math.floor(Date.now() / 1000),
+        iv: bytesToB64(iv),
+        ct: bytesToB64(new Uint8Array(ctBuf))
+      };
+    }
+
+    async function decryptLedgerPayload(seed32, envObj) {
+      if (!envObj || !envObj.iv || !envObj.ct) return null;
+      const aesKey = await deriveLedgerAesKey(seed32);
+      const plainBuf = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: b64ToBytes(envObj.iv) },
+        aesKey,
+        b64ToBytes(envObj.ct)
+      );
+      return JSON.parse(new TextDecoder().decode(plainBuf));
+    }
+
     function issueSd1LicenseWithSeed(seed32, rawMac, rawName, rawDays) {
       const mac = normalizeMac(rawMac);
       if (!mac) {
@@ -838,6 +886,7 @@
       if (typeof document === "undefined") return;
 
       const LEDGER_KEY = "signaldesk_admin_issued_ledger_v1";
+      const LEDGER_TOMBSTONES_KEY = "signaldesk_admin_ledger_deleted_v1";
       const REVOKE_LIST_KEY = "signaldesk_admin_revoked_entries_v1";
       const REVOKE_VER_KEY = "signaldesk_admin_revoked_version_v1";
       const REVOKE_DIRTY_KEY = "signaldesk_admin_revoked_dirty_v1";
@@ -872,6 +921,7 @@
       const copyTokenBtn = document.getElementById("copyTokenBtn");
       const copyWechatBtn = document.getElementById("copyWechatBtn");
       const searchLedger = document.getElementById("searchLedger");
+      const syncLedgerBtn = document.getElementById("syncLedgerBtn");
       const historyBody = document.getElementById("historyBody");
       const exportCsvBtn = document.getElementById("exportCsvBtn");
       const clearHistoryBtn = document.getElementById("clearHistoryBtn");
@@ -913,13 +963,19 @@
         unlockSyncTokenFromSeed(seed32)
           .then((tok) => {
             unlockedSyncToken = tok;
-            pullRemoteRevocationsIfAny();
+            void syncCloudAllOnOpen();
           })
           .catch(() => {
             unlockedSyncToken = "";
             pullRemoteRevocationsIfAny();
           });
       }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && unlockedSeed32) {
+          void syncCloudAllOnOpen();
+        }
+      });
 
       // Restore session if available
       try {
@@ -994,6 +1050,62 @@
       function saveLedger(list) {
         localStorage.setItem(LEDGER_KEY, JSON.stringify(list));
       }
+      function loadLedgerTombstones() {
+        try { return JSON.parse(localStorage.getItem(LEDGER_TOMBSTONES_KEY) || "[]"); }
+        catch { return []; }
+      }
+      function saveLedgerTombstones(ids) {
+        localStorage.setItem(LEDGER_TOMBSTONES_KEY, JSON.stringify(Array.from(new Set(ids)).slice(0, 2000)));
+      }
+
+      function mergeLedgerLists(localItems, remoteItems, tombstones) {
+        const dead = new Set(Array.isArray(tombstones) ? tombstones : []);
+        const map = new Map();
+        for (const src of [remoteItems || [], localItems || []]) {
+          if (!Array.isArray(src)) continue;
+          for (const item of src) {
+            if (!item || !item.id || dead.has(item.id)) continue;
+            const prev = map.get(item.id);
+            if (!prev || (Number(item.iat) || 0) >= (Number(prev.iat) || 0)) {
+              map.set(item.id, item);
+            }
+          }
+        }
+        return Array.from(map.values())
+          .sort((a, b) => (Number(b.iat) || 0) - (Number(a.iat) || 0))
+          .slice(0, 1000);
+      }
+
+      function mergeRevocationEntries(remoteEntries, localEntries, opts = {}) {
+        const removeMac = opts.removeMac ? normalizeMac(opts.removeMac) : null;
+        const removeId = opts.removeLicenseId ? String(opts.removeLicenseId).trim() : null;
+        const replaceAll = Boolean(opts.replaceAll);
+        const sources = replaceAll ? [localEntries || []] : [remoteEntries || [], localEntries || []];
+        const map = new Map();
+        for (const list of sources) {
+          if (!Array.isArray(list)) continue;
+          for (const raw of list) {
+            if (!raw) continue;
+            const mac = normalizeMac(raw.mac) || null;
+            const licId = String(raw.license_id || "").trim() || null;
+            if (!mac && !licId) continue;
+            if (removeMac && mac === removeMac) continue;
+            if (removeId && licId === removeId) continue;
+            const key = mac ? `MAC:${mac}` : `ID:${licId}`;
+            const prev = map.get(key);
+            const curTs = Number(raw.revoked_at) || 0;
+            if (!prev || curTs >= (Number(prev.revoked_at) || 0)) {
+              map.set(key, {
+                mac,
+                license_id: licId,
+                reason: String(raw.reason || "").trim() || "该设备已被管理员远程停用",
+                revoked_at: curTs || Math.floor(Date.now() / 1000)
+              });
+            }
+          }
+        }
+        return Array.from(map.values()).sort((a, b) => (Number(b.revoked_at) || 0) - (Number(a.revoked_at) || 0));
+      }
 
       function loadRevokedEntries() {
         try { return JSON.parse(localStorage.getItem(REVOKE_LIST_KEY) || "[]"); }
@@ -1012,9 +1124,10 @@
         );
       }
 
-      function buildSignedRevocationManifest(explicitVersion) {
+      function buildSignedRevocationManifest(explicitVersion, explicitEntries) {
         if (!unlockedSeed32) throw new Error("请先登录解锁签名密钥");
-        const entries = loadRevokedEntries().map((e) => ({
+        const sourceEntries = Array.isArray(explicitEntries) ? explicitEntries : loadRevokedEntries();
+        const entries = sourceEntries.map((e) => ({
           mac: normalizeMac(e.mac) || null,
           license_id: String(e.license_id || "").trim() || null,
           reason: String(e.reason || "").trim() || "该设备已被管理员远程停用",
@@ -1041,11 +1154,102 @@
         return new TextDecoder().decode(bytes);
       }
 
+      async function syncLedgerWithCloud(showManualToast = false) {
+        if (!unlockedSeed32) return;
+        const ghToken = await resolveSyncToken();
+        if (!ghToken) return;
+        const apiUrl = "https://api.github.com/repos/qh702/signaldesk-releases/contents/releases/ledger.enc.json";
+        try {
+          let finalItems = loadLedger();
+          for (let attempt = 0; attempt < 2; attempt++) {
+            let existingSha = undefined;
+            let remoteItems = [];
+            let remoteDead = [];
+            const getResp = await fetch(apiUrl + "?t=" + Date.now(), {
+              cache: "no-store",
+              headers: {
+                Authorization: `Bearer ${ghToken}`,
+                Accept: "application/vnd.github+json"
+              }
+            });
+            if (getResp.ok) {
+              const meta = await getResp.json();
+              existingSha = meta.sha;
+              if (meta && meta.content) {
+                try {
+                  const envObj = JSON.parse(decodeBase64Utf8(meta.content));
+                  const dec = await decryptLedgerPayload(unlockedSeed32, envObj);
+                  if (dec) {
+                    remoteItems = Array.isArray(dec.items) ? dec.items : [];
+                    remoteDead = Array.isArray(dec.deleted_ids) ? dec.deleted_ids : [];
+                  }
+                } catch (_) {}
+              }
+            }
+
+            const localItems = loadLedger();
+            const localDead = loadLedgerTombstones();
+            const mergedDead = Array.from(new Set([...remoteDead, ...localDead])).slice(0, 2000);
+            const mergedItems = mergeLedgerLists(localItems, remoteItems, mergedDead);
+            finalItems = mergedItems;
+
+            saveLedgerTombstones(mergedDead);
+            saveLedger(mergedItems);
+            renderLedger();
+
+            const remoteIdsSig = JSON.stringify(
+              (remoteItems || []).map((x) => x.id).sort()
+            ) + "|" + JSON.stringify((remoteDead || []).slice().sort());
+            const mergedIdsSig = JSON.stringify(
+              mergedItems.map((x) => x.id).sort()
+            ) + "|" + JSON.stringify(mergedDead.slice().sort());
+
+            if (!existingSha || remoteIdsSig !== mergedIdsSig) {
+              const encryptedEnv = await encryptLedgerPayload(unlockedSeed32, {
+                items: mergedItems,
+                deleted_ids: mergedDead
+              });
+              const jsonBytes = new TextEncoder().encode(JSON.stringify(encryptedEnv, null, 2));
+              const contentB64 = bytesToB64(jsonBytes);
+              const putResp = await fetch(apiUrl, {
+                method: "PUT",
+                headers: {
+                  Authorization: `Bearer ${ghToken}`,
+                  Accept: "application/vnd.github+json",
+                  "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                  message: `chore(ledger): sync encrypted license ledger (${mergedItems.length} devices)`,
+                  content: contentB64,
+                  sha: existingSha
+                })
+              });
+              if (putResp.status === 409 && attempt === 0) {
+                continue;
+              }
+            }
+            break;
+          }
+
+          if (showManualToast) {
+            showToast(`台账已云端同步（共 ${finalItems.length} 台授权设备）`);
+          }
+        } catch (err) {
+          if (showManualToast) {
+            showToast("台账云端同步失败: " + (err.message || String(err)));
+          }
+        }
+      }
+
+      async function syncCloudAllOnOpen() {
+        await Promise.all([
+          pullRemoteRevocationsIfAny(),
+          syncLedgerWithCloud(false)
+        ]);
+      }
+
       async function pullRemoteRevocationsIfAny() {
         try {
-          if (localStorage.getItem(REVOKE_DIRTY_KEY) === "1") {
-            return;
-          }
           let data = null;
           const ghToken = await resolveSyncToken();
           if (ghToken) {
@@ -1075,9 +1279,16 @@
             const remoteVer = Number(data.version) || 0;
             const rawLocalVer = localStorage.getItem(REVOKE_VER_KEY);
             const localVer = Number(rawLocalVer || "0") || 0;
-            if (rawLocalVer === null || remoteVer > localVer) {
+            const isDirty = localStorage.getItem(REVOKE_DIRTY_KEY) === "1";
+            if (!isDirty && (rawLocalVer === null || remoteVer >= localVer)) {
               localStorage.setItem(REVOKE_VER_KEY, String(remoteVer));
               saveRevokedEntries(data.entries, false);
+              renderRevokeList();
+              renderLedger();
+            } else if (isDirty) {
+              // Merge remote entries with unsynced local additions so neither phone loses revocations
+              const merged = mergeRevocationEntries(data.entries, loadRevokedEntries());
+              saveRevokedEntries(merged, true);
               renderRevokeList();
               renderLedger();
             }
@@ -1104,6 +1315,19 @@
 
       function formatTs(sec) {
         return new Date(sec * 1000).toLocaleString("zh-CN", { hour12: false });
+      }
+
+      function formatShortTs(sec) {
+        const d = new Date(sec * 1000);
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const dd = String(d.getDate()).padStart(2, "0");
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mi = String(d.getMinutes()).padStart(2, "0");
+        return `${mm}/${dd} ${hh}:${mi}`;
+      }
+
+      function formatDateOnly(sec) {
+        return new Date(sec * 1000).toLocaleDateString("zh-CN");
       }
 
       function formatWechatNotice(item) {
@@ -1139,20 +1363,22 @@
           } else if (item.exp > 0) {
             const expired = nowSec >= item.exp;
             expHtml = expired
-              ? `<span style="color:#f87171;">已过期 (${formatTs(item.exp)})</span>`
-              : `<span>${item.days}天 · 至 ${formatTs(item.exp)}</span>`;
+              ? `<span style="color:#f87171;" title="${formatTs(item.exp)}">已过期 (${formatDateOnly(item.exp)})</span>`
+              : `<span title="至 ${formatTs(item.exp)}">${item.days}天 (至 ${formatDateOnly(item.exp)})</span>`;
           }
           return `<tr>
-            <td style="white-space:nowrap;color:var(--muted);">${formatTs(item.iat)}</td>
-            <td>${item.name.replace(/[<>&"]/g, "")}</td>
-            <td style="font-family:var(--font-mono);">${item.mac}</td>
-            <td style="white-space:nowrap;">${expHtml}</td>
-            <td style="white-space:nowrap;display:flex;gap:6px;">
-              <button type="button" class="btn btn-ghost btn-sm" data-copy="${item.id}">复制密钥</button>
-              <button type="button" class="btn btn-ghost btn-sm" data-wx="${item.id}">微信文案</button>
-              ${revoked
-                ? `<button type="button" class="btn btn-ghost btn-sm" data-restore-id="${item.id}">恢复</button>`
-                : `<button type="button" class="btn btn-danger btn-sm" data-revoke-id="${item.id}">禁用设备</button>`}
+            <td style="white-space:nowrap;color:var(--muted);font-family:var(--font-mono);font-size:12px;" title="${formatTs(item.iat)}">${formatShortTs(item.iat)}</td>
+            <td style="white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis;" title="${item.name.replace(/[<>&"]/g, "")}">${item.name.replace(/[<>&"]/g, "")}</td>
+            <td style="white-space:nowrap;font-family:var(--font-mono);font-size:12.5px;">${item.mac}</td>
+            <td style="white-space:nowrap;font-size:12.5px;">${expHtml}</td>
+            <td style="white-space:nowrap;">
+              <div style="display:inline-flex;align-items:center;gap:5px;">
+                <button type="button" class="btn btn-ghost btn-sm" data-copy="${item.id}">复制</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-wx="${item.id}">微信文案</button>
+                ${revoked
+                  ? `<button type="button" class="btn btn-ghost btn-sm" data-restore-id="${item.id}">恢复</button>`
+                  : `<button type="button" class="btn btn-danger btn-sm" data-revoke-id="${item.id}">禁用</button>`}
+              </div>
             </td>
           </tr>`;
         }).join("");
@@ -1169,7 +1395,7 @@
         return "";
       }
 
-      async function pushRevocationsToCloud(customSuccessToast) {
+      async function pushRevocationsToCloud(customSuccessToast, mergeOpts = {}) {
         syncRevokeCloudBtn.disabled = true;
         const origText = syncRevokeCloudBtn.textContent;
         syncRevokeCloudBtn.textContent = "正在签名并同步云端…";
@@ -1179,52 +1405,72 @@
             throw new Error("请先使用管理员账号登录解锁加密保险箱");
           }
           const apiUrl = "https://api.github.com/repos/qh702/signaldesk-releases/contents/releases/revoked.json";
-          let existingSha = undefined;
-          let remoteVer = 0;
-          const getResp = await fetch(apiUrl + "?t=" + Date.now(), {
-            cache: "no-store",
-            headers: {
-              Authorization: `Bearer ${ghToken}`,
-              Accept: "application/vnd.github+json"
+
+          // Retry up to 2 times in case two devices push simultaneously (409 SHA conflict)
+          let finalVersion = 0;
+          for (let attempt = 0; attempt < 2; attempt++) {
+            let existingSha = undefined;
+            let remoteVer = 0;
+            let remoteEntries = [];
+            const getResp = await fetch(apiUrl + "?t=" + Date.now(), {
+              cache: "no-store",
+              headers: {
+                Authorization: `Bearer ${ghToken}`,
+                Accept: "application/vnd.github+json"
+              }
+            });
+            if (getResp.ok) {
+              const meta = await getResp.json();
+              existingSha = meta.sha;
+              if (meta && meta.content) {
+                try {
+                  const remoteObj = JSON.parse(decodeBase64Utf8(meta.content));
+                  remoteVer = Number(remoteObj.version) || 0;
+                  if (Array.isArray(remoteObj.entries)) {
+                    remoteEntries = remoteObj.entries;
+                  }
+                } catch (_) {}
+              }
             }
-          });
-          if (getResp.ok) {
-            const meta = await getResp.json();
-            existingSha = meta.sha;
-            if (meta && meta.content) {
-              try {
-                const remoteObj = JSON.parse(decodeBase64Utf8(meta.content));
-                remoteVer = Number(remoteObj.version) || 0;
-              } catch (_) {}
+
+            // CRITICAL: Always merge cloud `remoteEntries` with `localEntries` (minus explicit unrevoke targets)
+            // so a second phone with an empty browser cache NEVER wipes out devices revoked from the first phone!
+            const mergedEntries = mergeRevocationEntries(remoteEntries, loadRevokedEntries(), mergeOpts);
+            saveRevokedEntries(mergedEntries, true);
+            renderRevokeList();
+            renderLedger();
+
+            const localVer = Number(localStorage.getItem(REVOKE_VER_KEY) || "0") || 0;
+            const nextVer = Math.max(localVer, remoteVer) + 1;
+            const manifest = buildSignedRevocationManifest(nextVer, mergedEntries);
+            const jsonBytes = new TextEncoder().encode(JSON.stringify(manifest, null, 2));
+            const contentB64 = bytesToB64(jsonBytes);
+            const putResp = await fetch(apiUrl, {
+              method: "PUT",
+              headers: {
+                Authorization: `Bearer ${ghToken}`,
+                Accept: "application/vnd.github+json",
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({
+                message: `chore(revoke): update signed revocation manifest v${manifest.version}`,
+                content: contentB64,
+                sha: existingSha
+              })
+            });
+            if (putResp.status === 409 && attempt === 0) {
+              continue;
             }
+            if (!putResp.ok) {
+              const errText = await putResp.text();
+              throw new Error(`云端同步失败 (${putResp.status}): ${errText.slice(0, 100)}`);
+            }
+            finalVersion = manifest.version;
+            localStorage.setItem(REVOKE_VER_KEY, String(manifest.version));
+            localStorage.setItem(REVOKE_DIRTY_KEY, "0");
+            break;
           }
-          const localVer = Number(localStorage.getItem(REVOKE_VER_KEY) || "0") || 0;
-          const nextVer = Math.max(localVer, remoteVer) + 1;
-          const manifest = buildSignedRevocationManifest(nextVer);
-          const jsonBytes = new TextEncoder().encode(JSON.stringify(manifest, null, 2));
-          let bin = "";
-          for (let i = 0; i < jsonBytes.length; i++) bin += String.fromCharCode(jsonBytes[i]);
-          const contentB64 = btoa(bin);
-          const putResp = await fetch(apiUrl, {
-            method: "PUT",
-            headers: {
-              Authorization: `Bearer ${ghToken}`,
-              Accept: "application/vnd.github+json",
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              message: `chore(revoke): update signed revocation manifest v${manifest.version}`,
-              content: contentB64,
-              sha: existingSha
-            })
-          });
-          if (!putResp.ok) {
-            const errText = await putResp.text();
-            throw new Error(`云端同步失败 (${putResp.status}): ${errText.slice(0, 100)}`);
-          }
-          localStorage.setItem(REVOKE_VER_KEY, String(manifest.version));
-          localStorage.setItem(REVOKE_DIRTY_KEY, "0");
-          showToast(customSuccessToast || `已同步至云端 (v${manifest.version})，目标电脑联网后将自动停用！`);
+          showToast(customSuccessToast || `已同步至云端 (v${finalVersion})，目标电脑操作或巡检时将自动停用！`);
         } catch (err) {
           showToast(err.message || String(err));
         } finally {
@@ -1266,7 +1512,10 @@
           saveRevokedEntries(next);
           renderRevokeList();
           renderLedger();
-          pushRevocationsToCloud(`已恢复 ${found.mac} 授权并同步至云端！`);
+          pushRevocationsToCloud(`已恢复 ${found.mac} 授权并同步至云端！`, {
+            removeMac: found.mac,
+            removeLicenseId: found.id
+          });
         }
       });
 
@@ -1276,12 +1525,17 @@
         const idx = Number(idxStr);
         const cur = loadRevokedEntries();
         if (idx >= 0 && idx < cur.length) {
-          const restoredMac = cur[idx]?.mac || "";
+          const removed = cur[idx] || {};
+          const restoredMac = removed.mac || "";
+          const restoredId = removed.license_id || "";
           cur.splice(idx, 1);
           saveRevokedEntries(cur);
           renderRevokeList();
           renderLedger();
-          pushRevocationsToCloud(`已恢复 ${restoredMac} 授权并同步至云端！`);
+          pushRevocationsToCloud(`已恢复 ${restoredMac || restoredId} 授权并同步至云端！`, {
+            removeMac: restoredMac || null,
+            removeLicenseId: restoredId || null
+          });
         }
       });
 
@@ -1368,7 +1622,8 @@
           tokenOutput.textContent = record.token;
           resultBox.classList.add("show");
           renderLedger();
-          copyText(record.token, "已生成并自动复制授权密钥！");
+          copyText(record.token, "已生成并自动复制授权密钥（正在加密同步云端台账）！");
+          void syncLedgerWithCloud(false);
         } catch (err) {
           issueError.textContent = err.message || String(err);
           issueError.classList.add("show");
@@ -1401,10 +1656,29 @@
         a.click();
       });
 
+      syncLedgerBtn.addEventListener("click", async () => {
+        syncLedgerBtn.disabled = true;
+        const orig = syncLedgerBtn.textContent;
+        syncLedgerBtn.textContent = "同步中…";
+        try {
+          await syncCloudAllOnOpen();
+          showToast(`已从云端同步最新授权台账（共 ${loadLedger().length} 条）`);
+        } finally {
+          syncLedgerBtn.disabled = false;
+          syncLedgerBtn.textContent = orig;
+        }
+      });
+
       clearHistoryBtn.addEventListener("click", () => {
-        if (confirm("确认清空当前浏览器的本地发码记录吗？（已发给员工的授权密钥不受影响）")) {
+        if (confirm("确认清空发码台账记录吗？（这会同步清空多端展示的台账记录，但已发给员工的未停用密钥仍可使用）")) {
+          const dead = loadLedgerTombstones();
+          for (const item of loadLedger()) {
+            if (item && item.id) dead.push(item.id);
+          }
+          saveLedgerTombstones(dead);
           saveLedger([]);
           renderLedger();
+          void syncLedgerWithCloud(true);
         }
       });
     })();
